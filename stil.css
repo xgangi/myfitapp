@@ -115,6 +115,20 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .graf .nokta{cursor:pointer}
 .graf output{display:block;min-height:24px;color:var(--soluk)}
 
+/* vücut */
+.pano.duz{border:2px solid var(--s);--t:#fff}
+.pano.duz .ayar{background:#fff3c4}
+.olcu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 0}
+.olcu dt{font-size:14px;color:var(--soluk)}
+.olcu dd{margin:0;font-size:13px}
+.olcu dt+dd{font-size:23px;line-height:1.25;font-weight:800;font-stretch:88%;color:var(--yazi)}
+.uclu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.uclu input{text-align:center;font-weight:650;padding-inline:4px}
+.alan input[type=date]{appearance:none;-webkit-appearance:none;height:50px}
+.graf h3{font-size:17px;margin-top:24px}
+.bek{list-style:none;margin:4px 0 10px;padding:0}
+.bek li{display:flex;justify-content:space-between;align-items:center;gap:12px}
+
 /* parola */
 .kapi .bas{padding-top:calc(env(safe-area-inset-top) + 9vh);padding-bottom:32px}
 .kapi form{margin-top:22px}

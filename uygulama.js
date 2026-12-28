@@ -138,7 +138,7 @@ function sonucMetni(s,g){
   const l=[`MyFitApp sonucu: ${noktali(s.id)} ${s.ad}`];
   for(const h of s.hareketler){const y=h.setler.map((_,i)=>satir(g,h,i)).filter(x=>x.ok);
     l.push(`- ${h.ad}: ${y.length?y.map(x=>`${x.kg!=null?say(x.kg)+'×':''}${x.t}${birim(h)}${x.rpe!==''?` RPE ${say(x.rpe)}`:''}`).join(', ')+taraf(h)+(y.length<h.setler.length?` (${y.length}/${h.setler.length} set)`:''):'yapılmadı'}`)}
-  l.push(`Uyku: ${g.uyku||'yazılmadı'}`,`Ağrı: ${g.agri||'yok'}`);if(g.not)l.push(`Not: ${g.not}`);return l.join('\n');
+  l.push(`Uyku: ${g.uyku||'yazılmadı'}`,`Ağrı: ${g.agri||'yok'}`);if(g.not)l.push(`Not: ${g.not}`);for(const x of bekleyen())l.push(`Vücut ${olcumYaz(x)}`);return l.join('\n');
 }
 
 /* dinlenme sayacı */
@@ -165,10 +165,49 @@ function hafta(){
   ekran.querySelectorAll('[data-git]').forEach(x=>x.onclick=()=>{secili=x.dataset.git;sekme='bugun';kademe=acikHar=null;ciz();scrollTo(0,0)});
 }
 
+/* vücut ölçüleri: yüklenmiş ölçümler + bu telefonda girilenler */
+const ALAN=[['kilo','Kilo','kg',40,200],['yag','Yağ oranı','%',3,60],['bel','Bel','cm',50,180]];
+const olcu=(k,n)=>k==='yag'?`%${say(n)}`:`${say(n)} ${k==='bel'?'cm':'kg'}`;
+const ortalama=l=>l.length?Math.round(l.reduce((a,b)=>a+b,0)/l.length*10)/10:null;
+const gunOnce=(t,n)=>{const d=tar(t);d.setDate(d.getDate()-n);return iso(d)};
+function olcumler(){
+  const m={};for(const o of V.vucut?.olcum||[])m[o.tarih]={...o};
+  for(const[t,o]of Object.entries(al('vucut',{})))m[t]={...m[t],...o,tarih:t};
+  return Object.values(m).sort((a,b)=>a.tarih<b.tarih?-1:1)}
+const bekleyen=()=>Object.entries(al('vucut',{})).filter(([t,o])=>{const y=(V.vucut?.olcum||[]).find(x=>x.tarih===t);return!y||ALAN.some(([k])=>o[k]!=null&&o[k]!==y[k])}).sort((a,b)=>a[0]<b[0]?-1:1);
+const olcumYaz=([t,o])=>`${noktali(t)}: ${ALAN.filter(([k])=>o[k]!=null).map(([k])=>(k==='kilo'?'':k==='yag'?'yağ ':'bel ')+olcu(k,o[k])).join(', ')}`;
+function kiloGraf(l){
+  if(l.length<2)return'';
+  const W=360,H=120,g=l.map(o=>+tar(o.tarih)),ort=l.map(o=>ortalama(l.filter(x=>x.tarih<=o.tarih&&x.tarih>gunOnce(o.tarih,7)).map(x=>x.kilo)));
+  const kg=l.map(o=>o.kilo),mn=Math.min(...kg),mx=Math.max(...kg),X=i=>10+(W-20)*(g[i]-g[0])/(g.at(-1)-g[0]),Y=k=>H-24-(H-44)*((k-mn)/((mx-mn)||1));
+  return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kilo, ${say(kg[0])} kilodan ${say(kg.at(-1))} kiloya"><line x1="0" x2="${W}" y1="${H-14}" y2="${H-14}" stroke="var(--s)"/>${l.map((o,i)=>`<circle cx="${X(i)}" cy="${Y(o.kilo)}" r="3.5" fill="var(--c-uzak)"/>`).join('')}<polyline points="${ort.map((k,i)=>`${X(i)},${Y(k)}`).join(' ')}" fill="none" stroke="var(--k)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="0" y="${H+4}">${noktali(l[0].tarih).slice(0,5)}</text><text x="${W}" y="${H+4}" text-anchor="end">${noktali(l.at(-1).tarih).slice(0,5)}</text></svg><p class="soluk">Çizgi 7 günlük ortalama, noktalar tek tek ölçümler.</p>`}
+function vucutHtml(){
+  const v=V.vucut;if(!v)return'';
+  const b=iso(new Date()),l=olcumler(),acik=b>=v.baslangic,yeni=l.filter(o=>o.tarih>=v.baslangic&&o.kilo!=null),bek=bekleyen();
+  const son=k=>l.filter(o=>o[k]!=null).at(-1),yag=son('yag'),kalan=yag?Math.round((yag.yag-v.hedefYag)*10)/10:null;
+  const bu=ortalama(yeni.filter(o=>o.tarih>gunOnce(b,7)).map(o=>o.kilo)),once=ortalama(yeni.filter(o=>o.tarih<=gunOnce(b,7)&&o.tarih>gunOnce(b,14)).map(o=>o.kilo));
+  const fark=bu!=null&&once!=null?Math.round((bu-once)*10)/10:null;
+  return`<section class="graf pano duz" id="vucut"><h2>Vücut</h2><dl class="olcu">${ALAN.map(([k,ad])=>{const o=son(k);return`<div><dt>${ad}</dt><dd>${o?olcu(k,o[k]):'–'}</dd><dd class="soluk">${o?noktali(o.tarih):'Ölçüm yok'}</dd></div>`}).join('')}</dl>
+  ${kiloGraf(yeni)}
+  <ul class="bilgi">${bu!=null?`<li>Son 7 günün ortalaması ${say(bu)} kg${fark==null?'':fark?`, önceki haftadan ${say(Math.abs(fark))} kg ${fark<0?'az':'fazla'}`:', önceki haftayla aynı'}</li>`:''}${kalan==null?'':`<li>${kalan>0?`%${say(v.hedefYag)} yağ hedefine ${say(kalan)} puan var`:`%${say(v.hedefYag)} yağ hedefine ulaştın`}</li>`}<li>Boy ${v.boy} cm</li></ul>
+  ${acik?`<form id="olcum" novalidate><label class="alan"><span>Ölçüm günü</span><input type="date" name="tarih" value="${b}" min="${v.baslangic}" max="${b}"></label><div class="uclu">${ALAN.map(([k,ad,br])=>`<label class="alan"><span>${k==='yag'?'Yağ':ad}, ${br}</span><input name="${k}" inputmode="decimal" autocomplete="off"></label>`).join('')}</div><p class="alt-yazi">Kiloyu haftada 2-3 sabah, yağ ve beli 2 haftada bir, aç karnına ölç. Ölçmediğini boş bırak.</p><p class="hata" role="alert"></p><button class="dugme">Ölçümü kaydet</button></form>
+  ${bek.length?`<h3>Henüz gönderilmeyenler</h3><ul class="bek">${bek.map(x=>`<li><span>${olcumYaz(x)}</span><button class="bag" data-sil="${x[0]}" aria-label="${noktali(x[0])} ölçümünü sil">Sil</button></li>`).join('')}</ul><button class="dugme ikinci" id="olcumKopya">Ölçümleri kopyala</button><p class="alt-yazi">Seans sonucunu kopyalarsan bunlar da içinde gelir.</p>`:''}`:`<p class="ayar">Takip ${uzun(v.baslangic)} günü başlıyor. O gün ölçüm girme alanı burada açılır.</p>`}</section>`}
+function vucutBagla(){
+  const f=$('#olcum');if(!f)return;
+  const yenile=()=>{const y=scrollY;ilerleme();scrollTo(0,y)};
+  f.onsubmit=e=>{e.preventDefault();const o={},t=f.tarih.value,h=$('#olcum .hata');h.textContent='';
+    if(!t||t<f.tarih.min||t>f.tarih.max)return h.textContent=`Ölçüm günü ${noktali(f.tarih.min)} ile bugün arasında olmalı.`;
+    for(const[k,ad,,mn,mx]of ALAN){const m=f[k].value.trim();if(!m)continue;const n=/^\d+([.,]\d+)?$/.test(m)?oku(m):null;if(n==null||n<mn||n>mx)return h.textContent=`${ad} ${mn} ile ${mx} arasında bir sayı olmalı.`;o[k]=n}
+    if(!Object.keys(o).length)return h.textContent='En az bir ölçüm yaz.';
+    const d=al('vucut',{});d[t]={...d[t],...o};if(!koy('vucut',d))return bildir('Bu telefonda kayıt yapılamıyor');yenile();bildir('Ölçüm kaydedildi')};
+  ekran.querySelectorAll('[data-sil]').forEach(x=>x.onclick=()=>{const d=al('vucut',{});delete d[x.dataset.sil];koy('vucut',d);yenile();bildir('Ölçüm silindi')});
+  if($('#olcumKopya'))$('#olcumKopya').onclick=async()=>bildir(await kopyala(['MyFitApp ölçümü',...bekleyen().map(x=>'- '+olcumYaz(x))].join('\n'))?'Kopyalandı, sohbete yapıştır':'Kopyalanamadı')}
+
 /* ilerleme */
 function ilerleme(){
   const hep=V.ilerleme.flatMap(x=>x.n.map(n=>+tar(n[0]))),x0=Math.min(...hep),x1=Math.max(...hep);
-  ekran.innerHTML=`<header class="bas"><h1>İlerleme</h1><p class="alt-yazi">Ana hareketlerde çalışma seti kilosu. İçi boş noktalar deload haftası.</p></header>${V.ilerleme.map((x,i)=>graf(x,i,x0,x1)).join('')}`;
+  ekran.innerHTML=`<header class="bas"><h1>İlerleme</h1><p class="alt-yazi">Vücut ölçülerin ve ana hareketlerdeki çalışma kiloların. İçi boş noktalar deload haftası.</p></header>${vucutHtml()}${V.ilerleme.map((x,i)=>graf(x,i,x0,x1)).join('')}`;
+  vucutBagla();
   ekran.querySelectorAll('.nokta').forEach(c=>{const f=()=>{const x=V.ilerleme[c.dataset.g],n=x.n[c.dataset.n];c.closest('.graf').querySelector('output').textContent=`${noktali(n[0])}: ${say(n[1])} kg, ${n[2]}${n[3]?', deload':''}`};c.onclick=f;c.onfocus=f});
 }
 function graf(x,gi,x0,x1){
