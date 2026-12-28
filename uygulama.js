@@ -80,18 +80,20 @@ const seansBul=()=>{const b=iso(new Date()),l=V.seanslar;return l.find(s=>s.id==
 
 /* yüklü bar */
 const PLK=[[25,'#a3121a',118,17],[20,'#1766d6',118,15],[15,'#ffc928',118,13],[10,'#17a052',118,11],[5,'#fff',74,11],[2.5,'#a3121a',58,9],[1.25,'#d9d2d0',46,8]];
-const BARLAR=[20,9];
-// Bu barla yüklenebilen en yakın kilo (her yana 1,25'in katı); tam ortadaysa hafif olan.
-const enYakin=(kg,bar)=>kg==null?kg:bar+2.5*Math.max(0,Math.ceil((kg-bar)/2.5-.5-1e-9));
+const BARLAR=[20,9],SMITH=9;
+// Bu barla yüklenebilen en yakın kilo; tam ortadaysa hafif olan. Serbest barda iki yan eşit,
+// Smith'te bar rayda olduğu için tek yana 1,25 fazla takılabilir.
+const adimi=bar=>bar===SMITH?1.25:2.5;
+const enYakin=(kg,bar)=>kg==null?kg:bar+adimi(bar)*Math.max(0,Math.ceil((kg-bar)/adimi(bar)-.5-1e-9));
 const barli=h=>h.bolum==='ana'||h.bar===true;
 const baraGore=(s,bar)=>({...s,hareketler:s.hareketler.map(h=>{if(!barli(h))return h;const c=x=>({...x,kg:enYakin(x.kg,bar),plan:x.kg});return{...h,setler:h.setler.map(c),isinma:h.isinma?.map(c)}})});
 function plakalar(kg,bar){let k=(kg-bar)/2;const o=[];for(const p of PLK)while(k>=p[0]-1e-6){o.push(p);k-=p[0]}return{o,artan:k>.01}}
 function barHtml(kg,plan,bar){
-  const{o}=plakalar(kg,bar);let sag='',x=0;
-  o.forEach(([,r,h,w])=>{sag+=`<rect x="${x}" y="${75-h/2}" width="${w}" height="${h}" rx="3" fill="${r}" stroke="#fff" stroke-width="1.5"/>`;x+=w+2});
-  const kol=`<rect x="-26" y="72" width="22" height="6" fill="#4a2b28"/><rect x="-6" y="65" width="5" height="20" rx="1" fill="#4a2b28"/><rect x="${x}" y="70" width="${Math.max(70-x,14)}" height="10" rx="2" fill="#4a2b28"/>`;
-  return `<div class="bar" role="img" aria-label="Bar toplam ${say(kg)} kilo"><svg viewBox="0 0 390 150"><g transform="translate(306 0)">${kol}${sag}</g><g transform="translate(84 0) scale(-1 1)">${kol}${sag}</g></svg><div class="kilo"><span><b>${say(kg)}</b><small>kg</small></span></div></div>
-  <p class="yan">${o.length?`Her yana <b>${o.map(p=>say(p[0])).join(' + ')} kg</b>`:'Boş bar'}</p>${kg!==plan?`<p class="yan">Plan ${say(plan)} kg, bu barla en yakını ${say(kg)} kg</p>`:''}`;
+  const tek=bar===SMITH&&Math.round((kg-bar)/1.25)%2===1,{o}=plakalar(kg-(tek?1.25:0),bar);
+  const yan=l=>{let p='',x=0;l.forEach(([,r,h,w])=>{p+=`<rect x="${x}" y="${75-h/2}" width="${w}" height="${h}" rx="3" fill="${r}" stroke="#fff" stroke-width="1.5"/>`;x+=w+2});
+    return`<rect x="-26" y="72" width="22" height="6" fill="#4a2b28"/><rect x="-6" y="65" width="5" height="20" rx="1" fill="#4a2b28"/><rect x="${x}" y="70" width="${Math.max(70-x,14)}" height="10" rx="2" fill="#4a2b28"/>${p}`};
+  return `<div class="bar" role="img" aria-label="Bar toplam ${say(kg)} kilo"><svg viewBox="0 0 390 150"><g transform="translate(306 0)">${yan(tek?[...o,PLK.at(-1)]:o)}</g><g transform="translate(84 0) scale(-1 1)">${yan(o)}</g></svg><div class="kilo ${say(kg).length>4?'uzun':''}"><span><b>${say(kg)}</b><small>kg</small></span></div></div>
+  <p class="yan">${o.length?`Her yana <b>${o.map(p=>say(p[0])).join(' + ')} kg</b>${tek?', tek yana <b>1,25 kg</b> daha':''}`:tek?'Tek yana <b>1,25 kg</b>':'Boş bar'}</p>${kg!==plan?`<p class="yan">Plan ${say(plan)} kg, bu barla en yakını ${say(kg)} kg</p>`:''}`;
 }
 
 /* bugün */
@@ -119,7 +121,7 @@ function bugun(){
   if(kademe==null||kademe>=kad.length)kademe=kad.length-1;
   const RENK={ana:'',yardimci:'mavi',core:'yesil'},bol=(k,ad)=>{const l=s.hareketler.filter(h=>h.bolum===k);return l.length?`<section class="pano ${RENK[k]}"><h2>${ad}</h2>${l.map(h=>harHtml(g,h)).join('')}</section>`:''};
   ekran.innerHTML=`<header class="bas"><h1>${esc(s.ad)}</h1><p class="alt-yazi">${s.id===b?'Bugün, ':''}${uzun(s.id)}. ${esc(s.blok)}</p>
-  ${ana?`<div id="barKutu">${barHtml(kad[kademe].kg,kad[kademe].plan,bar)}</div><div class="barsec" role="group" aria-label="Bar ağırlığı"><span>Bar</span>${BARLAR.map(x=>`<button data-bar="${x}" aria-pressed="${x===bar}">${say(x)} kg</button>`).join('')}</div><div class="kademe" role="group" aria-label="Isınma ve çalışma kilosu">${kad.map((k,i)=>`<button data-k="${i}" aria-pressed="${i===kademe}"><b>${say(k.kg)} × ${k.t}</b><span>${k.is?`${ana.setler.length} çalışma seti`:'ısınma'}</span></button>`).join('')}</div>`:''}</header>
+  ${ana?`<div id="barKutu">${barHtml(kad[kademe].kg,kad[kademe].plan,bar)}</div><div class="barsec" role="group" aria-label="Bar ağırlığı"><span>Bar</span>${BARLAR.map(x=>`<button data-bar="${x}" aria-pressed="${x===bar}">${x===SMITH?'Smith ':''}${say(x)} kg</button>`).join('')}</div><div class="kademe" role="group" aria-label="Isınma ve çalışma kilosu">${kad.map((k,i)=>`<button data-k="${i}" aria-pressed="${i===kademe}"><b>${say(k.kg)} × ${k.t}</b><span>${k.is?`${ana.setler.length} çalışma seti`:'ısınma'}</span></button>`).join('')}</div>`:''}</header>
   ${s.amac?`<p class="amac">${esc(s.amac)}</p>`:''}
   <section class="pano sari"><h2>Başlamadan</h2>${kisa('Mobilite',s.mobilite)}</section>
   ${bol('ana','Ana hareket')}${bol('yardimci','Yardımcı hareketler')}${bol('core','Core')}
@@ -147,7 +149,7 @@ function sonucMetni(s,g){
   const l=[`MyFitApp sonucu: ${noktali(s.id)} ${s.ad}`];
   for(const h of s.hareketler){const y=h.setler.map((_,i)=>satir(g,h,i)).filter(x=>x.ok);
     l.push(`- ${h.ad}: ${y.length?y.map(x=>`${x.kg!=null?say(x.kg)+'×':''}${x.t}${birim(h)}${x.rpe!==''?` RPE ${say(x.rpe)}`:''}`).join(', ')+taraf(h)+(y.length<h.setler.length?` (${y.length}/${h.setler.length} set)`:''):'yapılmadı'}`)}
-  if(g.bar&&g.bar!==20)l.push(`Bar: ${say(g.bar)} kg`);
+  if(g.bar&&g.bar!==20)l.push(`Bar: ${g.bar===SMITH?'Smith ':''}${say(g.bar)} kg`);
   l.push(`Uyku: ${g.uyku||'yazılmadı'}`,`Ağrı: ${g.agri||'yok'}`);if(g.not)l.push(`Not: ${g.not}`);for(const x of bekleyen())l.push(`Vücut ${olcumYaz(x)}`);return l.join('\n');
 }
 

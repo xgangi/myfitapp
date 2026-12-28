@@ -41,6 +41,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .bar svg{position:absolute;inset:0;width:100%;height:100%}
 .bar .kilo{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 .bar .kilo b{font-size:72px;line-height:1;font-weight:850;font-stretch:78%;letter-spacing:-.03em}
+.bar .uzun b{font-size:54px}
 .bar .kilo small{font-size:20px;font-weight:650;margin-left:4px;letter-spacing:0;font-stretch:100%}
 .yan{text-align:center;margin-top:8px}
 .yan b{font-weight:750}
@@ -48,9 +49,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .barsec span{font-weight:650;margin-right:2px}
 .barsec button{min-height:44px;min-width:72px;padding:0 14px;border-radius:14px;border:1.5px solid #2a1a1c66;background:none;font-weight:700}
 .barsec [aria-pressed=true]{background:var(--koyu);border-color:var(--koyu);color:#fff}
-.kademe{display:flex;gap:8px;overflow-x:auto;margin:14px -16px 0;padding:4px 16px;scrollbar-width:none}
+.kademe{display:flex;gap:6px;overflow-x:auto;margin:14px -16px 0;padding:4px 16px;scrollbar-width:none}
 .kademe::-webkit-scrollbar{display:none}
-.kademe button{flex:1 0 auto;min-height:52px;padding:6px 14px;border-radius:14px;border:1.5px solid #2a1a1c66;background:none;line-height:1.25;text-align:center}
+.kademe button{flex:1 0 auto;min-height:52px;padding:6px 5px;border-radius:14px;border:1.5px solid #2a1a1c66;background:none;line-height:1.25;text-align:center}
 .kademe button b{display:block;font-weight:700}
 .kademe button span{font-size:13px}
 .kademe [aria-pressed=true]{background:#fff;border-color:#fff;color:var(--d)}
