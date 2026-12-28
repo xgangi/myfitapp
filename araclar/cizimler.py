@@ -67,5 +67,7 @@ add('pallof','Pallof press, üstten bakış',46,144,('Kablo yanda, eller göğü
 add('birddog','Bird dog',64,116,('Eller omuz, dizler kalça altında',quad((154,106),(92,98))),('Zıt kol ve bacağı uzat, bel düz',G(172)+L([(114,106),(114,166)],FAR)+L([(194,106),(194,164),(242,167)],FAR)+C('M112 106L196 106')+H(94,92,12)+L([(112,106),(52,92)])+L([(196,106),(286,94)])))
 def kc(s,head,hand,q,ar): return G(232)+L([(286,232),(286,30),(222,30)],KIT,7)+L([(222,30),hand],EQ,2.5)+L([(146,174),(172,224),(112,226)])+C(f'M146 174Q{q[0]} {q[1]} {s[0]} {s[1]}')+H(*head)+L([s,(s[0]+26,s[1]+14),hand],INK,8)+arr(ar)
 add('kablocrunch','Kablo crunch',20,218,('Diz çök, ip başın iki yanında',kc((172,112),(188,88),(204,92),(158,140),[(236,110),(236,160)])),('Kaburgayı kalçaya doğru yuvarla',kc((200,152),(212,178),(222,158),(160,118),[(248,156),(248,108)])))
+def plk(h,knee,a=''): return G(172)+H(95,102)+L([(116,120),(120,164),(92,166)])+L([(116,120),h],INK,13)+L([h,knee,(276,154),(278,168)])+a
+add('plank','Plank',64,116,('Dirsek ve ayak ucunda yerleş, kalça yerde',G(172)+H(97,124)+L([(118,140),(120,164),(92,166)])+L([(118,140),(192,162)],INK,13)+L([(192,162),(236,164),(276,162),(280,168)])+arr([(196,138),(196,108)])),('Baştan topuğa düz çizgide bekle',plk((192,134),(234,146))))
 json.dump(P,open(os.path.join(os.path.dirname(__file__),'..','cizimler.json'),'w'),ensure_ascii=False,separators=(',',':'))
 print(len(P),'çizim')
