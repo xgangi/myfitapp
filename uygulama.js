@@ -166,7 +166,7 @@ function hafta(){
 }
 
 /* vücut ölçüleri: yüklenmiş ölçümler + bu telefonda girilenler */
-const ALAN=[['kilo','Kilo','kg',40,200],['yag','Yağ oranı','%',3,60],['bel','Bel','cm',50,180]];
+const ALAN=[['kilo','Kilo','kg',40,200],['yag','Yağ oranı','%',3,60],['kas','Kas kütlesi','kg',20,120],['bel','Bel','cm',50,180]];
 const olcu=(k,n)=>k==='yag'?`%${say(n)}`:`${say(n)} ${k==='bel'?'cm':'kg'}`;
 const ortalama=l=>l.length?Math.round(l.reduce((a,b)=>a+b,0)/l.length*10)/10:null;
 const gunOnce=(t,n)=>{const d=tar(t);d.setDate(d.getDate()-n);return iso(d)};
@@ -175,7 +175,7 @@ function olcumler(){
   for(const[t,o]of Object.entries(al('vucut',{})))m[t]={...m[t],...o,tarih:t};
   return Object.values(m).sort((a,b)=>a.tarih<b.tarih?-1:1)}
 const bekleyen=()=>Object.entries(al('vucut',{})).filter(([t,o])=>{const y=(V.vucut?.olcum||[]).find(x=>x.tarih===t);return!y||ALAN.some(([k])=>o[k]!=null&&o[k]!==y[k])}).sort((a,b)=>a[0]<b[0]?-1:1);
-const olcumYaz=([t,o])=>`${noktali(t)}: ${ALAN.filter(([k])=>o[k]!=null).map(([k])=>(k==='kilo'?'':k==='yag'?'yağ ':'bel ')+olcu(k,o[k])).join(', ')}`;
+const olcumYaz=([t,o])=>`${noktali(t)}: ${ALAN.filter(([k])=>o[k]!=null).map(([k])=>(k==='kilo'?'':({yag:'yağ ',kas:'kas ',bel:'bel '})[k])+olcu(k,o[k])).join(', ')}`;
 function kiloGraf(l){
   if(l.length<2)return'';
   const W=360,H=120,g=l.map(o=>+tar(o.tarih)),ort=l.map(o=>ortalama(l.filter(x=>x.tarih<=o.tarih&&x.tarih>gunOnce(o.tarih,7)).map(x=>x.kilo)));
@@ -190,7 +190,7 @@ function vucutHtml(){
   return`<section class="graf pano duz" id="vucut"><h2>Vücut</h2><dl class="olcu">${ALAN.map(([k,ad])=>{const o=son(k);return`<div><dt>${ad}</dt><dd>${o?olcu(k,o[k]):'–'}</dd><dd class="soluk">${o?noktali(o.tarih):'Ölçüm yok'}</dd></div>`}).join('')}</dl>
   ${kiloGraf(yeni)}
   <ul class="bilgi">${bu!=null?`<li>Son 7 günün ortalaması ${say(bu)} kg${fark==null?'':fark?`, önceki haftadan ${say(Math.abs(fark))} kg ${fark<0?'az':'fazla'}`:', önceki haftayla aynı'}</li>`:''}${kalan==null?'':`<li>${kalan>0?`%${say(v.hedefYag)} yağ hedefine ${say(kalan)} puan var`:`%${say(v.hedefYag)} yağ hedefine ulaştın`}</li>`}<li>Boy ${v.boy} cm</li></ul>
-  ${acik?`<form id="olcum" novalidate><label class="alan"><span>Ölçüm günü</span><input type="date" name="tarih" value="${b}" min="${v.baslangic}" max="${b}"></label><div class="uclu">${ALAN.map(([k,ad,br])=>`<label class="alan"><span>${k==='yag'?'Yağ':ad}, ${br}</span><input name="${k}" inputmode="decimal" autocomplete="off"></label>`).join('')}</div><p class="alt-yazi">Kiloyu haftada 2-3 sabah, yağ ve beli 2 haftada bir, aç karnına ölç. Ölçmediğini boş bırak.</p><p class="hata" role="alert"></p><button class="dugme">Ölçümü kaydet</button></form>
+  ${acik?`<form id="olcum" novalidate><label class="alan"><span>Ölçüm günü</span><input type="date" name="tarih" value="${b}" min="${v.baslangic}" max="${b}"></label><div class="uclu">${ALAN.map(([k,ad,br])=>`<label class="alan"><span>${{yag:'Yağ',kas:'Kas'}[k]||ad}, ${br}</span><input name="${k}" inputmode="decimal" autocomplete="off"></label>`).join('')}</div><p class="alt-yazi">Kiloyu haftada 2-3 sabah, diğerlerini 2 haftada bir, aç karnına ölç. Ölçmediğini boş bırak.</p><p class="hata" role="alert"></p><button class="dugme">Ölçümü kaydet</button></form>
   ${bek.length?`<h3>Henüz gönderilmeyenler</h3><ul class="bek">${bek.map(x=>`<li><span>${olcumYaz(x)}</span><button class="bag" data-sil="${x[0]}" aria-label="${noktali(x[0])} ölçümünü sil">Sil</button></li>`).join('')}</ul><button class="dugme ikinci" id="olcumKopya">Ölçümleri kopyala</button><p class="alt-yazi">Seans sonucunu kopyalarsan bunlar da içinde gelir.</p>`:''}`:`<p class="ayar">Takip ${uzun(v.baslangic)} günü başlıyor. O gün ölçüm girme alanı burada açılır.</p>`}</section>`}
 function vucutBagla(){
   const f=$('#olcum');if(!f)return;
