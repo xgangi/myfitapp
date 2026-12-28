@@ -1,0 +1,193 @@
+import {b64,anahtarUret,anahtarAc,veriAc} from './kripto.js';
+const $=s=>document.querySelector(s),ekran=$('#ekran'),alt=$('#alt'),sayacEl=$('#sayac');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=n=>String(n).replace('.',',');
+const oku=s=>{const n=parseFloat(String(s).replace(',','.'));return isFinite(n)?n:null};
+const ON='mfa:'; // cicekspor ile aynı kökeni paylaşır
+const al=(k,y=null)=>{try{return JSON.parse(localStorage.getItem(ON+k))??y}catch{return y}};
+const koy=(k,v)=>{try{localStorage.setItem(ON+k,JSON.stringify(v));return true}catch{return false}};
+const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'],GUN=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'],GK=['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'];
+const tar=s=>{const[y,a,g]=s.split('-').map(Number);return new Date(y,a-1,g)};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const uzun=s=>{const d=tar(s);return`${d.getDate()} ${AY[d.getMonth()]} ${GUN[d.getDay()]}`};
+const noktali=s=>s.split('-').reverse().join('.');
+let zil;function bildir(t){$('#bildiri').innerHTML=`<span>${esc(t)}</span>`;clearTimeout(zil);zil=setTimeout(()=>$('#bildiri').innerHTML='',2600)}
+async function kopyala(t){try{await navigator.clipboard.writeText(t);return true}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();return ok}}
+
+/* anahtarı bu telefonda tut */
+const vt=()=>new Promise((r,j)=>{const q=indexedDB.open('myfitapp',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
+const vtIs=async(mod,f)=>{const d=await vt();return new Promise((r,j)=>{const q=f(d.transaction('k',mod).objectStore('k'));q.onsuccess=()=>{r(q.result);d.close()};q.onerror=()=>{j(q.error);d.close()}})};
+const hatirla=(id,k)=>vtIs('readwrite',s=>s.put({id,k},'anahtar')).catch(()=>{});
+const hatirlanan=()=>vtIs('readonly',s=>s.get('anahtar')).catch(()=>null);
+const unut=()=>vtIs('readwrite',s=>s.delete('anahtar')).catch(()=>{});
+
+let dosya,V,CIZ={},sekme='bugun',secili=null,acikHar=null,kademe=null;
+
+async function basla(){
+  try{CIZ=await(await fetch('cizimler.json')).json()}catch{}
+  let r;try{r=await fetch('veri.json',{cache:'no-cache'})}catch{}
+  if(r?.ok){try{dosya=await r.json()}catch{}}
+  else if(r?.status!==404)return ekran.innerHTML=`<div class="kapi"><h1>Bağlantı yok</h1><p class="alt-yazi">Program bu telefona henüz indirilmemiş. İnternete bağlanıp yeniden dene.</p><button class="dugme" id="yine">Yeniden dene</button></div>`,$('#yine').onclick=basla;
+  if(!dosya)return kurulum();
+  const h=await hatirlanan();
+  if(h&&h.id===dosya.anahtar.acik){try{return await ac(h.k)}catch{await unut()}}
+  kapi();
+}
+async function ac(k){V=JSON.parse(await veriAc(k,dosya.paket));localStorage.removeItem(ON+'kurulum');alt.hidden=false;ciz()}
+
+function kapi(){
+  alt.hidden=true;
+  ekran.innerHTML=`<div class="kapi"><h1>MyFitApp</h1><p class="alt-yazi">Programını görmek için parolanı yaz.</p>
+  <form><input type="text" name="username" autocomplete="username" value="MyFitApp" hidden><label class="alan"><span>Parola</span><input type="password" id="p" autocomplete="current-password" required></label>
+  <label class="sec"><input type="checkbox" id="h" checked>Bu cihazda hatırla</label><p class="hata" role="alert"></p><button class="dugme">Aç</button></form>
+  <button class="bag" id="yeni">Parolamı unuttum</button></div>`;
+  ekran.querySelector('form').onsubmit=async e=>{e.preventDefault();const d=e.submitter||$('.dugme');d.disabled=true;d.textContent='Açılıyor';
+    let k;try{k=await anahtarAc($('#p').value,dosya.anahtar)}catch{$('.hata').textContent='Parola yanlış. Yeniden dene.';d.disabled=false;d.textContent='Aç';return}
+    if($('#h').checked)await hatirla(dosya.anahtar.acik,k);
+    try{await ac(k)}catch{$('.hata').textContent='Program dosyası açılamadı. Dosyanın yeniden yüklenmesi gerekiyor.';d.disabled=false;d.textContent='Aç'}};
+  $('#yeni').onclick=()=>kurulum(true);
+}
+function kurulum(yenile){
+  const eski=al('kurulum');if(eski&&!yenile)return kurulumMetni(eski);
+  ekran.innerHTML=`<div class="kapi"><h1>${yenile?'Yeni parola belirle':'Parolanı belirle'}</h1><p class="alt-yazi">${yenile?'Yeni parolayı belirledikten sonra program yeniden yüklenir. ':''}Parola yalnızca sende kalır. 4-5 rastgele kelime yan yana iyi bir seçimdir.</p>
+  <form><input type="text" name="username" autocomplete="username" value="MyFitApp" hidden><label class="alan"><span>Parola, en az 16 karakter</span><input type="password" id="p" autocomplete="new-password" minlength="16" required></label>
+  <label class="alan"><span>Parola, bir kez daha</span><input type="password" id="p2" autocomplete="new-password" required></label>
+  <label class="sec"><input type="checkbox" id="g">Parolayı göster</label><p class="hata" role="alert"></p><button class="dugme">Parolayı kaydet</button></form>${yenile?'<button class="bag" id="don">Vazgeç</button>':''}</div>`;
+  $('#g').onchange=e=>['#p','#p2'].forEach(s=>$(s).type=e.target.checked?'text':'password');
+  if(yenile)$('#don').onclick=kapi;
+  ekran.querySelector('form').onsubmit=async e=>{e.preventDefault();
+    if($('#p').value!==$('#p2').value)return $('.hata').textContent='İki parola aynı değil.';
+    const d=$('.dugme');d.disabled=true;d.textContent='Hazırlanıyor';
+    const a=await anahtarUret($('#p').value),m='MFA1.'+b64(new TextEncoder().encode(JSON.stringify(a)));koy('kurulum',m);kurulumMetni(m)};
+}
+function kurulumMetni(m){
+  ekran.innerHTML=`<div class="kapi"><h1>Son adım</h1><p class="alt-yazi">Parolan hazır. Programın yüklenmesi için bu metni Claude sohbetine yapıştır. İçinde parolan yok.</p>
+  <p class="metin">${esc(m)}</p><button class="dugme" id="k">Kurulum metnini kopyala</button><button class="dugme ikinci" id="y">Yüklendi mi, kontrol et</button><button class="bag" id="b">Baştan başla</button></div>`;
+  $('#k').onclick=async()=>bildir(await kopyala(m)?'Kopyalandı':'Kopyalanamadı, metni elle seç');
+  $('#y').onclick=async()=>{await basla();if(!dosya)bildir('Program henüz yüklenmedi')};
+  $('#b').onclick=()=>{localStorage.removeItem(ON+'kurulum');dosya?kurulum(true):kurulum()};
+}
+
+/* ortak */
+const SEK=[['bugun','Bugün'],['hafta','Hafta'],['ilerleme','İlerleme'],['hareketler','Hareketler']];
+function ciz(){
+  alt.innerHTML=SEK.map(([k,a])=>`<button data-s="${k}" ${k===sekme?'aria-current="page"':''}>${a}</button>`).join('');
+  ({bugun,hafta,ilerleme,hareketler})[sekme]();
+}
+alt.onclick=e=>{const s=e.target.closest('[data-s]')?.dataset.s;if(!s)return;if(s==='bugun')secili=null,acikHar=null,kademe=null;sekme=s;ciz();scrollTo(0,0)};
+const cizim=k=>{const c=CIZ[k];return c?`<div class="cizim">${c.kare.map(([y,s])=>`<figure><svg viewBox="30 ${c.top} 280 ${c.h}" aria-hidden="true">${s}</svg><figcaption>${esc(y)}</figcaption></figure>`).join('')}</div>`:''};
+const seansBul=()=>{const b=iso(new Date()),l=V.seanslar;return l.find(s=>s.id===secili)||l.find(s=>s.id>=b)||l.at(-1)};
+
+/* yüklü bar */
+const PLK=[[25,'#d9483d',118,17],[20,'#4584d6',118,15],[15,'#f2c230',118,13],[10,'#4bab6b',118,11],[5,'#eef3ee',74,11],[2.5,'#d9483d',58,9],[1.25,'#a5bdbd',46,8]];
+function plakalar(kg,bar=20){let k=(kg-bar)/2;const o=[];for(const p of PLK)while(k>=p[0]-1e-6){o.push(p);k-=p[0]}return{o,artan:k>.01}}
+function barHtml(kg){
+  const{o}=plakalar(kg);let sag='',x=0;
+  o.forEach(([,r,h,w])=>{sag+=`<rect x="${x}" y="${75-h/2}" width="${w}" height="${h}" rx="3" fill="${r}"/>`;x+=w+2});
+  const kol=`<rect x="-26" y="72" width="22" height="6" fill="#a5bdbd"/><rect x="-6" y="65" width="5" height="20" rx="1" fill="#a5bdbd"/><rect x="${x}" y="70" width="${Math.max(70-x,14)}" height="10" rx="2" fill="#a5bdbd"/>`;
+  return `<div class="bar" role="img" aria-label="Bar toplam ${say(kg)} kilo"><svg viewBox="0 0 390 150"><g transform="translate(306 0)">${kol}${sag}</g><g transform="translate(84 0) scale(-1 1)">${kol}${sag}</g></svg><div class="kilo"><span><b>${say(kg)}</b><small>kg</small></span></div></div>
+  <p class="yan">${o.length?`Her yana <b>${o.map(p=>say(p[0])).join(' + ')} kg</b>`:'Boş bar'}</p>`;
+}
+
+/* bugün */
+const birim=h=>h.birim==='sn'?' sn':'',taraf=h=>h.taraf?` / ${h.taraf}`:'';
+function ozet(h){const s=h.setler[0],ayni=h.setler.every(x=>x.kg===s.kg&&x.t===s.t);
+  return `${h.setler.length} set, ${ayni?s.t:h.setler.map(x=>x.t).join('-')}${h.birim==='sn'?' sn':' tekrar'}${taraf(h)}${s.kg!=null?`, ${ayni?say(s.kg):h.setler.map(x=>say(x.kg)).join('-')} kg`:''}`}
+function girdi(s){const g=al('g:'+s.id,{});g.h??={};return g}
+const satir=(g,h,i)=>({kg:h.setler[i].kg,t:h.setler[i].t,rpe:'',ok:false,...(g.h[h.id]?.[i]||{})});
+const biten=(g,h)=>h.setler.filter((_,i)=>satir(g,h,i).ok).length;
+const TIK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L19 7"/></svg>';
+const RPE=['',5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10];
+function harHtml(g,h){
+  const b=biten(g,h),t=b===h.setler.length,kgVar=h.kgAlan!==false;
+  return `<details class="har ${t?'tamam':''}" data-h="${h.id}" ${acikHar===h.id?'open':''}><summary><span class="ad">${esc(h.ad)}${h.yeni?'<span class="yeni">Yeni</span>':''}</span><span class="ozet">${esc(ozet(h))}</span><span class="durum">${t?'Tamam':b?`${b}/${h.setler.length}`:''}</span></summary><div class="ic">
+  ${cizim(h.cizim)}
+  <table class="setler"><thead><tr><th>Set</th>${kgVar?'<th>Kilo</th>':''}<th>${h.birim==='sn'?'Saniye':'Tekrar'}</th><th class="r">RPE</th><th></th></tr></thead><tbody>${h.setler.map((_,i)=>{const s=satir(g,h,i);return`<tr data-i="${i}"><td>${i+1}</td>${kgVar?`<td><input data-a="kg" inputmode="decimal" aria-label="${i+1}. set kilo" placeholder="kg" value="${s.kg==null?'':say(s.kg)}"></td>`:''}<td><input data-a="t" inputmode="numeric" aria-label="${i+1}. set ${h.birim==='sn'?'saniye':'tekrar'}" value="${esc(s.t)}"></td><td><select data-a="rpe" aria-label="${i+1}. set RPE">${RPE.map(r=>`<option value="${r}" ${String(s.rpe)===String(r)?'selected':''}>${r===''?'–':say(r)}</option>`).join('')}</select></td><td><button class="isaret" data-ok aria-pressed="${!!s.ok}" aria-label="${i+1}. set yapıldı">${TIK}</button></td></tr>`}).join('')}</tbody></table>
+  <ul class="bilgi"><li>Hedef RPE ${esc(h.rpe)}, dinlenme ${sure(h.din)}</li>${(h.not||[]).map(n=>`<li>${esc(n)}</li>`).join('')}</ul>${h.ayar?`<p class="ayar">${esc(h.ayar)}</p>`:''}</div></details>`;
+}
+const sure=n=>n>=60?`${Math.floor(n/60)} dk${n%60?` ${n%60} sn`:''}`:`${n} sn`;
+const kisa=(ad,l)=>`<details class="har"><summary><span class="ad">${ad}</span><span class="ozet">${l.length} hareket</span></summary><div class="ic">${l.map(m=>`<p style="margin:14px 0 8px"><b>${esc(m.ad)}</b> <span class="soluk">${esc(m.doz)}</span></p>${cizim(m.cizim)}`).join('')}</div></details>`;
+function bugun(){
+  const s=seansBul();if(!s)return ekran.innerHTML='<h1>Seans yok</h1><p class="alt-yazi">Yeni program yüklenince burada görünür.</p>';
+  const g=girdi(s),ana=s.hareketler.find(h=>h.bolum==='ana'),b=iso(new Date());
+  const kad=ana?[...(ana.isinma||[]),{kg:ana.setler[0].kg,t:ana.setler[0].t,is:1}]:[];
+  if(kademe==null||kademe>=kad.length)kademe=kad.length-1;
+  const bol=(k,ad)=>{const l=s.hareketler.filter(h=>h.bolum===k);return l.length?`<section class="bolum"><h2>${ad}</h2>${l.map(h=>harHtml(g,h)).join('')}</section>`:''};
+  ekran.innerHTML=`<h1>${esc(s.ad)}</h1><p class="alt-yazi">${s.id===b?'Bugün, ':''}${uzun(s.id)}. ${esc(s.blok)}</p>
+  ${ana?`<div id="barKutu">${barHtml(kad[kademe].kg)}</div><div class="kademe" role="group" aria-label="Isınma ve çalışma kilosu">${kad.map((k,i)=>`<button data-k="${i}" aria-pressed="${i===kademe}"><b>${say(k.kg)} × ${k.t}</b><span>${k.is?`${ana.setler.length} çalışma seti`:'ısınma'}</span></button>`).join('')}</div>`:''}
+  ${s.amac?`<p style="margin-top:22px">${esc(s.amac)}</p>`:''}
+  <section class="bolum"><h2>Başlamadan</h2>${kisa('Mobilite',s.mobilite)}</section>
+  ${bol('ana','Ana hareket')}${bol('yardimci','Yardımcı hareketler')}${bol('core','Core')}
+  <section class="bolum"><h2>Bitirirken</h2>${kisa('Esneme',s.esneme)}</section>
+  <section class="bolum"><h2>Seans sonucu</h2><label class="alan"><span>Uyku, saat</span><input id="uyku" inputmode="decimal" value="${esc(g.uyku)}"></label><label class="alan"><span>Ağrı veya zorlanma</span><input id="agri" value="${esc(g.agri)}" placeholder="Yoksa boş bırak"></label><label class="alan"><span>Not</span><textarea id="not">${esc(g.not)}</textarea></label>
+  <button class="dugme" id="sonuc">Sonucu kopyala</button><p class="alt-yazi">Kopyaladıktan sonra Claude sohbetine yapıştır. İşaretlemediğin setler yapılmadı sayılır.</p></section>`;
+  const kaydet=()=>{if(!koy('g:'+s.id,g))bildir('Bu telefonda kayıt yapılamıyor')};
+  const yaz=(el,yama)=>{const h=s.hareketler.find(x=>x.id===el.closest('.har').dataset.h),i=+el.closest('tr').dataset.i;(g.h[h.id]??={})[i]={...satir(g,h,i),...yama};kaydet();return[h,i]};
+  ekran.querySelectorAll('.setler [data-a]').forEach(el=>el.onchange=()=>{const a=el.dataset.a;yaz(el,{[a]:a==='kg'?oku(el.value):el.value})});
+  ekran.querySelectorAll('[data-ok]').forEach(el=>el.onclick=()=>{
+    const ok=el.getAttribute('aria-pressed')!=='true',[h]=yaz(el,{ok}),d=el.closest('.har'),n=biten(g,h),t=n===h.setler.length;
+    el.setAttribute('aria-pressed',ok);d.classList.toggle('tamam',t);d.querySelector('.durum').textContent=t?'Tamam':n?`${n}/${h.setler.length}`:'';
+    if(!ok)return;const sira=s.hareketler,sonra=sira[sira.indexOf(h)+1];
+    if(!t||sonra)sayacBasla(h.din,t?`Sırada ${sonra.ad}`:`${h.ad}, ${n+1}. set`)});
+  ekran.querySelectorAll('.har[data-h]').forEach(d=>d.ontoggle=()=>{if(d.open)acikHar=d.dataset.h;else if(acikHar===d.dataset.h)acikHar=null});
+  ekran.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{kademe=+el.dataset.k;$('#barKutu').innerHTML=barHtml(kad[kademe].kg);ekran.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',x===el))});
+  ['uyku','agri','not'].forEach(k=>$('#'+k).oninput=e=>{g[k]=e.target.value;kaydet()});
+  $('#sonuc').onclick=async()=>bildir(await kopyala(sonucMetni(s,g))?'Kopyalandı, sohbete yapıştır':'Kopyalanamadı');
+}
+function sonucMetni(s,g){
+  const l=[`MyFitApp sonucu: ${noktali(s.id)} ${s.ad}`];
+  for(const h of s.hareketler){const y=h.setler.map((_,i)=>satir(g,h,i)).filter(x=>x.ok);
+    l.push(`- ${h.ad}: ${y.length?y.map(x=>`${x.kg!=null?say(x.kg)+'×':''}${x.t}${birim(h)}${x.rpe!==''?` RPE ${say(x.rpe)}`:''}`).join(', ')+taraf(h)+(y.length<h.setler.length?` (${y.length}/${h.setler.length} set)`:''):'yapılmadı'}`)}
+  l.push(`Uyku: ${g.uyku||'yazılmadı'}`,`Ağrı: ${g.agri||'yok'}`);if(g.not)l.push(`Not: ${g.not}`);return l.join('\n');
+}
+
+/* dinlenme sayacı */
+let bitis=0,tik,ses;
+function sayacBasla(sn,yazi){
+  bitis=Date.now()+sn*1000;try{ses??=new AudioContext();ses.resume()}catch{}
+  sayacEl.hidden=false;sayacEl.className='';
+  sayacEl.innerHTML=`<div><b role="timer"></b><span>${esc(yazi)}</span><button data-e>+30 sn</button><button data-x>Kapat</button></div>`;
+  sayacEl.querySelector('[data-e]').onclick=()=>{bitis=Math.max(bitis,Date.now())+30000;sayacEl.className='';clearInterval(tik);tik=setInterval(adim,250);adim()};
+  sayacEl.querySelector('[data-x]').onclick=()=>{clearInterval(tik);sayacEl.hidden=true};
+  clearInterval(tik);tik=setInterval(adim,250);adim();
+}
+function adim(){
+  const k=Math.max(0,Math.ceil((bitis-Date.now())/1000));sayacEl.querySelector('b').textContent=`${Math.floor(k/60)}:${String(k%60).padStart(2,'0')}`;
+  if(k)return;clearInterval(tik);sayacEl.className='bitti';navigator.vibrate?.([200,100,200]);
+  try{const o=ses.createOscillator(),v=ses.createGain();o.frequency.value=880;v.gain.setValueAtTime(.2,ses.currentTime);v.gain.exponentialRampToValueAtTime(.001,ses.currentTime+.5);o.connect(v).connect(ses.destination);o.start();o.stop(ses.currentTime+.5)}catch{}
+}
+
+/* hafta */
+function hafta(){
+  const b=iso(new Date());
+  ekran.innerHTML=`<h1>Bu hafta</h1><p class="alt-yazi">${esc(V.blok)}</p><ul class="gunler">${V.hafta.map(g=>{const d=tar(g.tarih),v=V.seanslar.some(s=>s.id===g.tarih),e=v?'button':'div';
+    return`<li><${e} class="gun ${g.tarih===b?'bugun':''}" ${v?`data-git="${g.tarih}"`:''}><span class="tar"><b>${d.getDate()}</b>${GK[d.getDay()]}</span><span><strong>${esc(g.ad)}</strong><span class="soluk">${esc(g.odak||'')}</span>${g.mac?`<span class="soluk">Maç ${esc(g.mac)}</span>`:''}</span><span class="son ${g.yapildi?'ok':''}">${g.yapildi?'Yapıldı':v?'Aç':''}</span></${e}>${g.sonuc?`<ul class="sonuc">${g.sonuc.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</li>`}).join('')}</ul>${V.haftaNot?`<p class="ayar">${esc(V.haftaNot)}</p>`:''}`;
+  ekran.querySelectorAll('[data-git]').forEach(x=>x.onclick=()=>{secili=x.dataset.git;sekme='bugun';kademe=acikHar=null;ciz();scrollTo(0,0)});
+}
+
+/* ilerleme */
+function ilerleme(){
+  const hep=V.ilerleme.flatMap(x=>x.n.map(n=>+tar(n[0]))),x0=Math.min(...hep),x1=Math.max(...hep);
+  ekran.innerHTML=`<h1>İlerleme</h1><p class="alt-yazi">Ana hareketlerde çalışma seti kilosu. İçi boş noktalar deload haftası.</p>${V.ilerleme.map((x,i)=>graf(x,i,x0,x1)).join('')}`;
+  ekran.querySelectorAll('.nokta').forEach(c=>{const f=()=>{const x=V.ilerleme[c.dataset.g],n=x.n[c.dataset.n];c.closest('.graf').querySelector('output').textContent=`${noktali(n[0])}: ${say(n[1])} kg, ${n[2]}${n[3]?', deload':''}`};c.onclick=f;c.onfocus=f});
+}
+function graf(x,gi,x0,x1){
+  const W=360,H=120,kg=x.n.map(n=>n[1]),mn=Math.min(...kg),mx=Math.max(...kg),X=t=>10+(W-20)*((+tar(t)-x0)/((x1-x0)||1)),Y=k=>H-24-(H-44)*((k-mn)/((mx-mn)||1));
+  const calis=x.n.filter(n=>!n[3]),son=calis.at(-1);
+  return`<section class="graf"><header><h2>${esc(x.ad)}</h2><b>${say(son[1])} kg</b></header><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(x.ad)}, ${say(calis[0][1])} kilodan ${say(son[1])} kiloya"><line x1="0" x2="${W}" y1="${H-14}" y2="${H-14}" stroke="var(--cizgi)"/>
+  <polyline points="${calis.map(n=>`${X(n[0])},${Y(n[1])}`).join(' ')}" fill="none" stroke="var(--sari)" stroke-width="2.5" stroke-linejoin="round"/>
+  ${x.n.map((n,i)=>`<g class="nokta" data-g="${gi}" data-n="${i}" tabindex="0" role="button" aria-label="${noktali(n[0])} ${say(n[1])} kilo"><circle cx="${X(n[0])}" cy="${Y(n[1])}" r="18" fill="transparent"/><circle cx="${X(n[0])}" cy="${Y(n[1])}" r="5" fill="${n[3]?'var(--zemin)':'var(--sari)'}" stroke="${n[3]?'var(--soluk)':'var(--sari)'}" stroke-width="2"/></g>`).join('')}
+  <text x="0" y="${H+4}">${noktali(iso(new Date(x0))).slice(0,5)}</text><text x="${W}" y="${H+4}" text-anchor="end">${noktali(iso(new Date(x1))).slice(0,5)}</text></svg><output>Ayrıntı için noktaya dokun</output></section>`;
+}
+
+/* hareketler */
+function hareketler(){
+  const l=Object.entries(CIZ).sort((a,b)=>a[1].ad.localeCompare(b[1].ad,'tr'));
+  ekran.innerHTML=`<h1>Hareketler</h1><label class="alan"><span>Hareket ara</span><input type="search" id="ara"></label><div class="bolum">${l.map(([k,c])=>`<details class="har" data-ad="${esc(c.ad.toLocaleLowerCase('tr'))}"><summary><span class="ad">${esc(c.ad)}</span></summary><div class="ic">${cizim(k)}</div></details>`).join('')}</div><p class="soluk" id="yok" hidden>Bu adla hareket yok.</p>
+  <section class="bolum"><h2>Bu cihaz</h2><button class="dugme ikinci" id="kilit">Kilitle</button><p class="alt-yazi">Sonraki açılışta parola sorulur.</p></section>`;
+  $('#ara').oninput=e=>{const q=e.target.value.toLocaleLowerCase('tr').trim();let v=0;ekran.querySelectorAll('.har').forEach(d=>{d.hidden=!d.dataset.ad.includes(q);v+=!d.hidden});$('#yok').hidden=v>0};
+  $('#kilit').onclick=async()=>{await unut();V=null;sekme='bugun';clearInterval(tik);sayacEl.hidden=true;kapi();scrollTo(0,0)};
+}
+
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+basla();
