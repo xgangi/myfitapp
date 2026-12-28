@@ -94,10 +94,17 @@ function barHtml(kg,plan,bar){
   <p class="yan">${o.length?`Her yana <b>${o.map(p=>say(p[0])).join(' + ')} kg</b>${tek?', tek yana <b>1,25 kg</b> daha':''}`:tek?'Tek yana <b>1,25 kg</b>':'Boş bar'}</p>${kg!==plan?`<p class="yan">Plan ${say(plan)} kg, bu barla en yakını ${say(kg)} kg</p>`:''}`;
 }
 
+/* maç durumu: seansın mac.bugun / mac.dun bilgisine göre set azaltılır, hareket çıkar veya eklenir */
+const MAC=[['','Maç yok'],['bugun','Bu akşam maç var'],['dun','Dün maç oynadım']];
+function macaGore(s,d){const m=d&&s.mac?.[d];if(!m)return s;
+  const kalan=s.hareketler.filter(h=>!m.cikar?.includes(h.id)).map(h=>m.set?.[h.id]?{...h,setler:h.setler.slice(0,m.set[h.id])}:h),y=kalan.findIndex(h=>h.bolum==='core');
+  return{...s,hareketler:[...kalan.slice(0,y<0?kalan.length:y),...(m.ekle||[]),...(y<0?[]:kalan.slice(y))]}}
+
 /* bugün */
-const birim=h=>h.birim==='sn'?' sn':'',taraf=h=>h.taraf?` / ${h.taraf}`:'';
+const OLCEK={sn:['sn','Saniye'],m:['m','Metre']};
+const birim=h=>OLCEK[h.birim]?' '+OLCEK[h.birim][0]:'',taraf=h=>h.taraf?` / ${h.taraf}`:'';
 function ozet(h){const s=h.setler[0],ayni=h.setler.every(x=>x.kg===s.kg&&x.t===s.t);
-  return `${h.setler.length} set, ${ayni?s.t:h.setler.map(x=>x.t).join('-')}${h.birim==='sn'?' sn':' tekrar'}${taraf(h)}${s.kg!=null?`, ${ayni?say(s.kg):h.setler.map(x=>say(x.kg)).join('-')} kg`:''}`}
+  return `${h.setler.length} set, ${ayni?s.t:h.setler.map(x=>x.t).join('-')}${birim(h)||' tekrar'}${taraf(h)}${s.kg!=null?`, ${ayni?say(s.kg):h.setler.map(x=>say(x.kg)).join('-')} kg`:''}`}
 function girdi(s){const g=al('g:'+s.id,{});g.h??={};return g}
 const satir=(g,h,i)=>({kg:h.setler[i].kg,t:h.setler[i].t,rpe:'',ok:false,...(g.h[h.id]?.[i]||{})});
 const biten=(g,h)=>h.setler.filter((_,i)=>satir(g,h,i).ok).length;
@@ -107,20 +114,21 @@ function harHtml(g,h){
   const b=biten(g,h),t=b===h.setler.length,kgVar=h.kgAlan!==false;
   return `<details class="har ${t?'tamam':''}" data-h="${h.id}" ${acikHar===h.id?'open':''}><summary><span class="ad">${esc(h.ad)}${h.yeni?'<span class="yeni">Yeni</span>':''}</span><span class="ozet">${esc(ozet(h))}</span><span class="durum">${t?'Tamam':b?`${b}/${h.setler.length}`:''}</span></summary><div class="ic">
   ${cizim(h.cizim)}
-  <table class="setler"><thead><tr><th>Set</th>${kgVar?'<th>Kilo</th>':''}<th>${h.birim==='sn'?'Saniye':'Tekrar'}</th><th class="r">RPE</th><th></th></tr></thead><tbody>${h.setler.map((_,i)=>{const s=satir(g,h,i);return`<tr data-i="${i}"><td>${i+1}</td>${kgVar?`<td><input data-a="kg" inputmode="decimal" aria-label="${i+1}. set kilo" placeholder="kg" value="${s.kg==null?'':say(s.kg)}"></td>`:''}<td><input data-a="t" inputmode="numeric" aria-label="${i+1}. set ${h.birim==='sn'?'saniye':'tekrar'}" value="${esc(s.t)}"></td><td><select data-a="rpe" aria-label="${i+1}. set RPE">${RPE.map(r=>`<option value="${r}" ${String(s.rpe)===String(r)?'selected':''}>${r===''?'–':say(r)}</option>`).join('')}</select></td><td><button class="isaret" data-ok aria-pressed="${!!s.ok}" aria-label="${i+1}. set yapıldı">${TIK}</button></td></tr>`}).join('')}</tbody></table>
+  <table class="setler"><thead><tr><th>Set</th>${kgVar?'<th>Kilo</th>':''}<th>${OLCEK[h.birim]?.[1]||'Tekrar'}</th><th class="r">RPE</th><th></th></tr></thead><tbody>${h.setler.map((_,i)=>{const s=satir(g,h,i);return`<tr data-i="${i}"><td>${i+1}</td>${kgVar?`<td><input data-a="kg" inputmode="decimal" aria-label="${i+1}. set kilo" placeholder="kg" value="${s.kg==null?'':say(s.kg)}"></td>`:''}<td><input data-a="t" inputmode="numeric" aria-label="${i+1}. set ${(OLCEK[h.birim]?.[1]||'Tekrar').toLowerCase()}" value="${esc(s.t)}"></td><td><select data-a="rpe" aria-label="${i+1}. set RPE">${RPE.map(r=>`<option value="${r}" ${String(s.rpe)===String(r)?'selected':''}>${r===''?'–':say(r)}</option>`).join('')}</select></td><td><button class="isaret" data-ok aria-pressed="${!!s.ok}" aria-label="${i+1}. set yapıldı">${TIK}</button></td></tr>`}).join('')}</tbody></table>
   <ul class="bilgi"><li>Hedef RPE ${esc(h.rpe)}, dinlenme ${sure(h.din)}</li>${(h.not||[]).map(n=>`<li>${esc(n)}</li>`).join('')}</ul>${h.ayar?`<p class="ayar">${esc(h.ayar)}</p>`:''}</div></details>`;
 }
 const sure=n=>n>=60?`${Math.floor(n/60)} dk${n%60?` ${n%60} sn`:''}`:`${n} sn`;
 const kisa=(ad,l)=>`<details class="har"><summary><span class="ad">${ad}</span><span class="ozet">${l.length} hareket</span></summary><div class="ic">${l.map(m=>`<p style="margin:14px 0 8px"><b>${esc(m.ad)}</b> <span class="soluk">${esc(m.doz)}</span></p>${cizim(m.cizim)}`).join('')}</div></details>`;
 function bugun(){
   const asil=seansBul();if(!asil)return ekran.innerHTML='<header class="bas"><h1>Seans yok</h1><p class="alt-yazi">Yeni program yüklenince burada görünür.</p></header>';
-  const g=girdi(asil),bar=g.bar||20,s=baraGore(asil,bar),ana=s.hareketler.find(h=>h.bolum==='ana'),b=iso(new Date());
+  const g=girdi(asil),bar=g.bar||20,mac=g.mac||'',s=baraGore(macaGore(asil,mac),bar),ana=s.hareketler.find(h=>h.bolum==='ana'),b=iso(new Date());
   const kad=ana?[...(ana.isinma||[]),{...ana.setler[0],is:1}]:[];
   if(kademe==null||kademe>=kad.length)kademe=kad.length-1;
   const RENK={ana:'',yardimci:'mavi',core:'yesil'},bol=(k,ad)=>{const l=s.hareketler.filter(h=>h.bolum===k);return l.length?`<section class="pano ${RENK[k]}"><h2>${ad}</h2>${l.map(h=>harHtml(g,h)).join('')}</section>`:''};
   ekran.innerHTML=`<header class="bas"><h1>${esc(s.ad)}</h1><p class="alt-yazi">${s.id===b?'Bugün, ':''}${uzun(s.id)}. ${esc(s.blok)}</p>
   ${ana?`<div id="barKutu">${barHtml(kad[kademe].kg,kad[kademe].plan,bar)}</div><div class="barsec" role="group" aria-label="Bar ağırlığı"><span>Bar</span>${BARLAR.map(x=>`<button data-bar="${x}" aria-pressed="${x===bar}">${say(x)} kg</button>`).join('')}</div><div class="kademe" role="group" aria-label="Isınma ve çalışma kilosu">${kad.map((k,i)=>`<button data-k="${i}" aria-pressed="${i===kademe}"><b>${say(k.kg)} × ${k.t}</b><span>${k.is?`${ana.setler.length} çalışma seti`:'ısınma'}</span></button>`).join('')}</div>`:''}</header>
   ${s.amac?`<p class="amac">${esc(s.amac)}</p>`:''}
+  ${asil.mac?`<section class="macsec"><h2>Maç durumu</h2><div role="group" aria-label="Maç durumu">${MAC.map(([k,a])=>`<button data-mac="${k}" aria-pressed="${k===mac}">${a}</button>`).join('')}</div>${mac&&asil.mac[mac]?.not?`<ul class="bilgi">${asil.mac[mac].not.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}</section>`:''}
   <section class="pano sari"><h2>Başlamadan</h2>${kisa('Mobilite',s.mobilite)}</section>
   ${bol('ana','Ana hareket')}${bol('yardimci','Yardımcı hareketler')}${bol('core','Core')}
   <section class="pano sari"><h2>Bitirirken</h2>${kisa('Esneme',s.esneme)}</section>
@@ -136,6 +144,7 @@ function bugun(){
     if(!t||sonra)sayacBasla(h.din,t?`Sırada ${sonra.ad}`:`${h.ad}, ${n+1}. set`)});
   ekran.querySelectorAll('.har[data-h]').forEach(d=>d.ontoggle=()=>{if(d.open)acikHar=d.dataset.h;else if(acikHar===d.dataset.h)acikHar=null});
   ekran.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{kademe=+el.dataset.k;$('#barKutu').innerHTML=barHtml(kad[kademe].kg,kad[kademe].plan,bar);ekran.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',x===el))});
+  ekran.querySelectorAll('[data-mac]').forEach(el=>el.onclick=()=>{if(el.dataset.mac===mac)return;g.mac=el.dataset.mac;kaydet();const yer=scrollY;bugun();scrollTo(0,yer);$(`[data-mac="${g.mac}"]`).focus({preventScroll:true})});
   // Bar değişince yapılmamış setlerin elle değiştirilmemiş kilosu yeni bara göre hesaplanır.
   ekran.querySelectorAll('[data-bar]').forEach(el=>el.onclick=()=>{const y=+el.dataset.bar;if(y===bar)return;
     for(const h of s.hareketler.filter(barli))h.setler.forEach((x,i)=>{const k=g.h[h.id]?.[i];if(k&&!k.ok&&k.kg===x.kg)delete k.kg});
@@ -147,6 +156,7 @@ function sonucMetni(s,g){
   const l=[`MyFitApp sonucu: ${noktali(s.id)} ${s.ad}`];
   for(const h of s.hareketler){const y=h.setler.map((_,i)=>satir(g,h,i)).filter(x=>x.ok);
     l.push(`- ${h.ad}: ${y.length?y.map(x=>`${x.kg!=null?say(x.kg)+'×':''}${x.t}${birim(h)}${x.rpe!==''?` RPE ${say(x.rpe)}`:''}`).join(', ')+taraf(h)+(y.length<h.setler.length?` (${y.length}/${h.setler.length} set)`:''):'yapılmadı'}`)}
+  if(g.mac)l.push(`Maç: ${g.mac==='dun'?'dün oynandı':'bu akşam var'}`);
   if(g.bar&&g.bar!==20)l.push(`Bar: ${say(g.bar)} kg`);
   l.push(`Uyku: ${g.uyku||'yazılmadı'}`,`Ağrı: ${g.agri||'yok'}`);if(g.not)l.push(`Not: ${g.not}`);for(const x of bekleyen())l.push(`Vücut ${olcumYaz(x)}`);return l.join('\n');
 }

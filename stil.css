@@ -49,6 +49,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .barsec span{font-weight:650;margin-right:2px}
 .barsec button{min-height:44px;min-width:72px;padding:0 14px;border-radius:14px;border:1.5px solid #2a1a1c66;background:none;font-weight:700}
 .barsec [aria-pressed=true]{background:var(--koyu);border-color:var(--koyu);color:#fff}
+.macsec{margin-top:22px}
+.macsec h2{margin-bottom:10px}
+.macsec>div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.macsec button{min-height:52px;padding:6px;border-radius:14px;border:1.5px solid #c9b3af;background:none;font-weight:650;line-height:1.25;font-size:15px}
+.macsec [aria-pressed=true]{background:var(--koyu);border-color:var(--koyu);color:#fff}
 .kademe{display:flex;gap:6px;overflow-x:auto;margin:14px -16px 0;padding:4px 16px;scrollbar-width:none}
 .kademe::-webkit-scrollbar{display:none}
 .kademe button{flex:1 0 auto;min-height:52px;padding:6px 5px;border-radius:14px;border:1.5px solid #2a1a1c66;background:none;line-height:1.25;text-align:center}
