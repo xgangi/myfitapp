@@ -80,13 +80,18 @@ const seansBul=()=>{const b=iso(new Date()),l=V.seanslar;return l.find(s=>s.id==
 
 /* yüklü bar */
 const PLK=[[25,'#a3121a',118,17],[20,'#1766d6',118,15],[15,'#ffc928',118,13],[10,'#17a052',118,11],[5,'#fff',74,11],[2.5,'#a3121a',58,9],[1.25,'#d9d2d0',46,8]];
-function plakalar(kg,bar=20){let k=(kg-bar)/2;const o=[];for(const p of PLK)while(k>=p[0]-1e-6){o.push(p);k-=p[0]}return{o,artan:k>.01}}
-function barHtml(kg){
-  const{o}=plakalar(kg);let sag='',x=0;
+const BARLAR=[20,9];
+// Bu barla yüklenebilen en yakın kilo (her yana 1,25'in katı); tam ortadaysa hafif olan.
+const enYakin=(kg,bar)=>kg==null?kg:bar+2.5*Math.max(0,Math.ceil((kg-bar)/2.5-.5-1e-9));
+const barli=h=>h.bolum==='ana'||h.bar===true;
+const baraGore=(s,bar)=>({...s,hareketler:s.hareketler.map(h=>{if(!barli(h))return h;const c=x=>({...x,kg:enYakin(x.kg,bar),plan:x.kg});return{...h,setler:h.setler.map(c),isinma:h.isinma?.map(c)}})});
+function plakalar(kg,bar){let k=(kg-bar)/2;const o=[];for(const p of PLK)while(k>=p[0]-1e-6){o.push(p);k-=p[0]}return{o,artan:k>.01}}
+function barHtml(kg,plan,bar){
+  const{o}=plakalar(kg,bar);let sag='',x=0;
   o.forEach(([,r,h,w])=>{sag+=`<rect x="${x}" y="${75-h/2}" width="${w}" height="${h}" rx="3" fill="${r}" stroke="#fff" stroke-width="1.5"/>`;x+=w+2});
   const kol=`<rect x="-26" y="72" width="22" height="6" fill="#4a2b28"/><rect x="-6" y="65" width="5" height="20" rx="1" fill="#4a2b28"/><rect x="${x}" y="70" width="${Math.max(70-x,14)}" height="10" rx="2" fill="#4a2b28"/>`;
   return `<div class="bar" role="img" aria-label="Bar toplam ${say(kg)} kilo"><svg viewBox="0 0 390 150"><g transform="translate(306 0)">${kol}${sag}</g><g transform="translate(84 0) scale(-1 1)">${kol}${sag}</g></svg><div class="kilo"><span><b>${say(kg)}</b><small>kg</small></span></div></div>
-  <p class="yan">${o.length?`Her yana <b>${o.map(p=>say(p[0])).join(' + ')} kg</b>`:'Boş bar'}</p>`;
+  <p class="yan">${o.length?`Her yana <b>${o.map(p=>say(p[0])).join(' + ')} kg</b>`:'Boş bar'}</p>${kg!==plan?`<p class="yan">Plan ${say(plan)} kg, bu barla en yakını ${say(kg)} kg</p>`:''}`;
 }
 
 /* bugün */
@@ -108,13 +113,13 @@ function harHtml(g,h){
 const sure=n=>n>=60?`${Math.floor(n/60)} dk${n%60?` ${n%60} sn`:''}`:`${n} sn`;
 const kisa=(ad,l)=>`<details class="har"><summary><span class="ad">${ad}</span><span class="ozet">${l.length} hareket</span></summary><div class="ic">${l.map(m=>`<p style="margin:14px 0 8px"><b>${esc(m.ad)}</b> <span class="soluk">${esc(m.doz)}</span></p>${cizim(m.cizim)}`).join('')}</div></details>`;
 function bugun(){
-  const s=seansBul();if(!s)return ekran.innerHTML='<header class="bas"><h1>Seans yok</h1><p class="alt-yazi">Yeni program yüklenince burada görünür.</p></header>';
-  const g=girdi(s),ana=s.hareketler.find(h=>h.bolum==='ana'),b=iso(new Date());
-  const kad=ana?[...(ana.isinma||[]),{kg:ana.setler[0].kg,t:ana.setler[0].t,is:1}]:[];
+  const asil=seansBul();if(!asil)return ekran.innerHTML='<header class="bas"><h1>Seans yok</h1><p class="alt-yazi">Yeni program yüklenince burada görünür.</p></header>';
+  const g=girdi(asil),bar=g.bar||20,s=baraGore(asil,bar),ana=s.hareketler.find(h=>h.bolum==='ana'),b=iso(new Date());
+  const kad=ana?[...(ana.isinma||[]),{...ana.setler[0],is:1}]:[];
   if(kademe==null||kademe>=kad.length)kademe=kad.length-1;
   const RENK={ana:'',yardimci:'mavi',core:'yesil'},bol=(k,ad)=>{const l=s.hareketler.filter(h=>h.bolum===k);return l.length?`<section class="pano ${RENK[k]}"><h2>${ad}</h2>${l.map(h=>harHtml(g,h)).join('')}</section>`:''};
   ekran.innerHTML=`<header class="bas"><h1>${esc(s.ad)}</h1><p class="alt-yazi">${s.id===b?'Bugün, ':''}${uzun(s.id)}. ${esc(s.blok)}</p>
-  ${ana?`<div id="barKutu">${barHtml(kad[kademe].kg)}</div><div class="kademe" role="group" aria-label="Isınma ve çalışma kilosu">${kad.map((k,i)=>`<button data-k="${i}" aria-pressed="${i===kademe}"><b>${say(k.kg)} × ${k.t}</b><span>${k.is?`${ana.setler.length} çalışma seti`:'ısınma'}</span></button>`).join('')}</div>`:''}</header>
+  ${ana?`<div id="barKutu">${barHtml(kad[kademe].kg,kad[kademe].plan,bar)}</div><div class="barsec" role="group" aria-label="Bar ağırlığı"><span>Bar</span>${BARLAR.map(x=>`<button data-bar="${x}" aria-pressed="${x===bar}">${say(x)} kg</button>`).join('')}</div><div class="kademe" role="group" aria-label="Isınma ve çalışma kilosu">${kad.map((k,i)=>`<button data-k="${i}" aria-pressed="${i===kademe}"><b>${say(k.kg)} × ${k.t}</b><span>${k.is?`${ana.setler.length} çalışma seti`:'ısınma'}</span></button>`).join('')}</div>`:''}</header>
   ${s.amac?`<p class="amac">${esc(s.amac)}</p>`:''}
   <section class="pano sari"><h2>Başlamadan</h2>${kisa('Mobilite',s.mobilite)}</section>
   ${bol('ana','Ana hareket')}${bol('yardimci','Yardımcı hareketler')}${bol('core','Core')}
@@ -130,7 +135,11 @@ function bugun(){
     if(!ok)return;const sira=s.hareketler,sonra=sira[sira.indexOf(h)+1];
     if(!t||sonra)sayacBasla(h.din,t?`Sırada ${sonra.ad}`:`${h.ad}, ${n+1}. set`)});
   ekran.querySelectorAll('.har[data-h]').forEach(d=>d.ontoggle=()=>{if(d.open)acikHar=d.dataset.h;else if(acikHar===d.dataset.h)acikHar=null});
-  ekran.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{kademe=+el.dataset.k;$('#barKutu').innerHTML=barHtml(kad[kademe].kg);ekran.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',x===el))});
+  ekran.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{kademe=+el.dataset.k;$('#barKutu').innerHTML=barHtml(kad[kademe].kg,kad[kademe].plan,bar);ekran.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',x===el))});
+  // Bar değişince yapılmamış setlerin elle değiştirilmemiş kilosu yeni bara göre hesaplanır.
+  ekran.querySelectorAll('[data-bar]').forEach(el=>el.onclick=()=>{const y=+el.dataset.bar;if(y===bar)return;
+    for(const h of s.hareketler.filter(barli))h.setler.forEach((x,i)=>{const k=g.h[h.id]?.[i];if(k&&!k.ok&&k.kg===x.kg)delete k.kg});
+    g.bar=y;kaydet();const yer=scrollY;bugun();scrollTo(0,yer);$(`[data-bar="${y}"]`).focus({preventScroll:true})});
   ['uyku','agri','not'].forEach(k=>$('#'+k).oninput=e=>{g[k]=e.target.value;kaydet()});
   $('#sonuc').onclick=async()=>bildir(await kopyala(sonucMetni(s,g))?'Kopyalandı, sohbete yapıştır':'Kopyalanamadı');
 }
@@ -138,6 +147,7 @@ function sonucMetni(s,g){
   const l=[`MyFitApp sonucu: ${noktali(s.id)} ${s.ad}`];
   for(const h of s.hareketler){const y=h.setler.map((_,i)=>satir(g,h,i)).filter(x=>x.ok);
     l.push(`- ${h.ad}: ${y.length?y.map(x=>`${x.kg!=null?say(x.kg)+'×':''}${x.t}${birim(h)}${x.rpe!==''?` RPE ${say(x.rpe)}`:''}`).join(', ')+taraf(h)+(y.length<h.setler.length?` (${y.length}/${h.setler.length} set)`:''):'yapılmadı'}`)}
+  if(g.bar&&g.bar!==20)l.push(`Bar: ${say(g.bar)} kg`);
   l.push(`Uyku: ${g.uyku||'yazılmadı'}`,`Ağrı: ${g.agri||'yok'}`);if(g.not)l.push(`Not: ${g.not}`);for(const x of bekleyen())l.push(`Vücut ${olcumYaz(x)}`);return l.join('\n');
 }
 
