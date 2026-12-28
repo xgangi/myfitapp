@@ -84,7 +84,7 @@ function plakalar(kg,bar=20){let k=(kg-bar)/2;const o=[];for(const p of PLK)whil
 function barHtml(kg){
   const{o}=plakalar(kg);let sag='',x=0;
   o.forEach(([,r,h,w])=>{sag+=`<rect x="${x}" y="${75-h/2}" width="${w}" height="${h}" rx="3" fill="${r}" stroke="#fff" stroke-width="1.5"/>`;x+=w+2});
-  const kol=`<rect x="-26" y="72" width="22" height="6" fill="#ffd9d2"/><rect x="-6" y="65" width="5" height="20" rx="1" fill="#ffd9d2"/><rect x="${x}" y="70" width="${Math.max(70-x,14)}" height="10" rx="2" fill="#ffd9d2"/>`;
+  const kol=`<rect x="-26" y="72" width="22" height="6" fill="#4a2b28"/><rect x="-6" y="65" width="5" height="20" rx="1" fill="#4a2b28"/><rect x="${x}" y="70" width="${Math.max(70-x,14)}" height="10" rx="2" fill="#4a2b28"/>`;
   return `<div class="bar" role="img" aria-label="Bar toplam ${say(kg)} kilo"><svg viewBox="0 0 390 150"><g transform="translate(306 0)">${kol}${sag}</g><g transform="translate(84 0) scale(-1 1)">${kol}${sag}</g></svg><div class="kilo"><span><b>${say(kg)}</b><small>kg</small></span></div></div>
   <p class="yan">${o.length?`Her yana <b>${o.map(p=>say(p[0])).join(' + ')} kg</b>`:'Boş bar'}</p>`;
 }
