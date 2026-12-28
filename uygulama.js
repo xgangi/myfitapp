@@ -27,7 +27,7 @@ async function basla(){
   try{CIZ=await(await fetch('cizimler.json')).json()}catch{}
   let r;try{r=await fetch('veri.json',{cache:'no-cache'})}catch{}
   if(r?.ok){try{dosya=await r.json()}catch{}}
-  else if(r?.status!==404)return ekran.innerHTML=`<div class="kapi"><h1>Bağlantı yok</h1><p class="alt-yazi">Program bu telefona henüz indirilmemiş. İnternete bağlanıp yeniden dene.</p><button class="dugme" id="yine">Yeniden dene</button></div>`,$('#yine').onclick=basla;
+  else if(r?.status!==404)return ekran.innerHTML=`<div class="kapi"><header class="bas"><h1>Bağlantı yok</h1><p class="alt-yazi">Program bu telefona henüz indirilmemiş. İnternete bağlanıp yeniden dene.</p></header><button class="dugme" id="yine">Yeniden dene</button></div>`,$('#yine').onclick=basla;
   if(!dosya)return kurulum();
   const h=await hatirlanan();
   if(h&&h.id===dosya.anahtar.acik){try{return await ac(h.k)}catch{await unut()}}
@@ -37,7 +37,7 @@ async function ac(k){V=JSON.parse(await veriAc(k,dosya.paket));localStorage.remo
 
 function kapi(){
   alt.hidden=true;
-  ekran.innerHTML=`<div class="kapi"><h1>MyFitApp</h1><p class="alt-yazi">Programını görmek için parolanı yaz.</p>
+  ekran.innerHTML=`<div class="kapi"><header class="bas"><h1>MyFitApp</h1><p class="alt-yazi">Programını görmek için parolanı yaz.</p></header>
   <form><input type="text" name="username" autocomplete="username" value="MyFitApp" hidden><label class="alan"><span>Parola</span><input type="password" id="p" autocomplete="current-password" required></label>
   <label class="sec"><input type="checkbox" id="h" checked>Bu cihazda hatırla</label><p class="hata" role="alert"></p><button class="dugme">Aç</button></form>
   <button class="bag" id="yeni">Parolamı unuttum</button></div>`;
@@ -49,7 +49,7 @@ function kapi(){
 }
 function kurulum(yenile){
   const eski=al('kurulum');if(eski&&!yenile)return kurulumMetni(eski);
-  ekran.innerHTML=`<div class="kapi"><h1>${yenile?'Yeni parola belirle':'Parolanı belirle'}</h1><p class="alt-yazi">${yenile?'Yeni parolayı belirledikten sonra program yeniden yüklenir. ':''}Parola yalnızca sende kalır. 4-5 rastgele kelime yan yana iyi bir seçimdir.</p>
+  ekran.innerHTML=`<div class="kapi"><header class="bas"><h1>${yenile?'Yeni parola belirle':'Parolanı belirle'}</h1><p class="alt-yazi">${yenile?'Yeni parolayı belirledikten sonra program yeniden yüklenir. ':''}Parola yalnızca sende kalır. 4-5 rastgele kelime yan yana iyi bir seçimdir.</p></header>
   <form><input type="text" name="username" autocomplete="username" value="MyFitApp" hidden><label class="alan"><span>Parola, en az 16 karakter</span><input type="password" id="p" autocomplete="new-password" minlength="16" required></label>
   <label class="alan"><span>Parola, bir kez daha</span><input type="password" id="p2" autocomplete="new-password" required></label>
   <label class="sec"><input type="checkbox" id="g">Parolayı göster</label><p class="hata" role="alert"></p><button class="dugme">Parolayı kaydet</button></form>${yenile?'<button class="bag" id="don">Vazgeç</button>':''}</div>`;
@@ -61,7 +61,7 @@ function kurulum(yenile){
     const a=await anahtarUret($('#p').value),m='MFA1.'+b64(new TextEncoder().encode(JSON.stringify(a)));koy('kurulum',m);kurulumMetni(m)};
 }
 function kurulumMetni(m){
-  ekran.innerHTML=`<div class="kapi"><h1>Son adım</h1><p class="alt-yazi">Parolan hazır. Programın yüklenmesi için bu metni Claude sohbetine yapıştır. İçinde parolan yok.</p>
+  ekran.innerHTML=`<div class="kapi"><header class="bas"><h1>Son adım</h1><p class="alt-yazi">Parolan hazır. Programın yüklenmesi için bu metni Claude sohbetine yapıştır. İçinde parolan yok.</p></header>
   <p class="metin">${esc(m)}</p><button class="dugme" id="k">Kurulum metnini kopyala</button><button class="dugme ikinci" id="y">Yüklendi mi, kontrol et</button><button class="bag" id="b">Baştan başla</button></div>`;
   $('#k').onclick=async()=>bildir(await kopyala(m)?'Kopyalandı':'Kopyalanamadı, metni elle seç');
   $('#y').onclick=async()=>{await basla();if(!dosya)bildir('Program henüz yüklenmedi')};
@@ -79,12 +79,12 @@ const cizim=k=>{const c=CIZ[k];return c?`<div class="cizim">${c.kare.map(([y,s])
 const seansBul=()=>{const b=iso(new Date()),l=V.seanslar;return l.find(s=>s.id===secili)||l.find(s=>s.id>=b)||l.at(-1)};
 
 /* yüklü bar */
-const PLK=[[25,'#d9483d',118,17],[20,'#4584d6',118,15],[15,'#f2c230',118,13],[10,'#4bab6b',118,11],[5,'#eef3ee',74,11],[2.5,'#d9483d',58,9],[1.25,'#a5bdbd',46,8]];
+const PLK=[[25,'#a3121a',118,17],[20,'#1766d6',118,15],[15,'#ffc928',118,13],[10,'#17a052',118,11],[5,'#fff',74,11],[2.5,'#a3121a',58,9],[1.25,'#d9d2d0',46,8]];
 function plakalar(kg,bar=20){let k=(kg-bar)/2;const o=[];for(const p of PLK)while(k>=p[0]-1e-6){o.push(p);k-=p[0]}return{o,artan:k>.01}}
 function barHtml(kg){
   const{o}=plakalar(kg);let sag='',x=0;
-  o.forEach(([,r,h,w])=>{sag+=`<rect x="${x}" y="${75-h/2}" width="${w}" height="${h}" rx="3" fill="${r}"/>`;x+=w+2});
-  const kol=`<rect x="-26" y="72" width="22" height="6" fill="#a5bdbd"/><rect x="-6" y="65" width="5" height="20" rx="1" fill="#a5bdbd"/><rect x="${x}" y="70" width="${Math.max(70-x,14)}" height="10" rx="2" fill="#a5bdbd"/>`;
+  o.forEach(([,r,h,w])=>{sag+=`<rect x="${x}" y="${75-h/2}" width="${w}" height="${h}" rx="3" fill="${r}" stroke="#fff" stroke-width="1.5"/>`;x+=w+2});
+  const kol=`<rect x="-26" y="72" width="22" height="6" fill="#ffd9d2"/><rect x="-6" y="65" width="5" height="20" rx="1" fill="#ffd9d2"/><rect x="${x}" y="70" width="${Math.max(70-x,14)}" height="10" rx="2" fill="#ffd9d2"/>`;
   return `<div class="bar" role="img" aria-label="Bar toplam ${say(kg)} kilo"><svg viewBox="0 0 390 150"><g transform="translate(306 0)">${kol}${sag}</g><g transform="translate(84 0) scale(-1 1)">${kol}${sag}</g></svg><div class="kilo"><span><b>${say(kg)}</b><small>kg</small></span></div></div>
   <p class="yan">${o.length?`Her yana <b>${o.map(p=>say(p[0])).join(' + ')} kg</b>`:'Boş bar'}</p>`;
 }
@@ -108,17 +108,17 @@ function harHtml(g,h){
 const sure=n=>n>=60?`${Math.floor(n/60)} dk${n%60?` ${n%60} sn`:''}`:`${n} sn`;
 const kisa=(ad,l)=>`<details class="har"><summary><span class="ad">${ad}</span><span class="ozet">${l.length} hareket</span></summary><div class="ic">${l.map(m=>`<p style="margin:14px 0 8px"><b>${esc(m.ad)}</b> <span class="soluk">${esc(m.doz)}</span></p>${cizim(m.cizim)}`).join('')}</div></details>`;
 function bugun(){
-  const s=seansBul();if(!s)return ekran.innerHTML='<h1>Seans yok</h1><p class="alt-yazi">Yeni program yüklenince burada görünür.</p>';
+  const s=seansBul();if(!s)return ekran.innerHTML='<header class="bas"><h1>Seans yok</h1><p class="alt-yazi">Yeni program yüklenince burada görünür.</p></header>';
   const g=girdi(s),ana=s.hareketler.find(h=>h.bolum==='ana'),b=iso(new Date());
   const kad=ana?[...(ana.isinma||[]),{kg:ana.setler[0].kg,t:ana.setler[0].t,is:1}]:[];
   if(kademe==null||kademe>=kad.length)kademe=kad.length-1;
-  const bol=(k,ad)=>{const l=s.hareketler.filter(h=>h.bolum===k);return l.length?`<section class="bolum"><h2>${ad}</h2>${l.map(h=>harHtml(g,h)).join('')}</section>`:''};
-  ekran.innerHTML=`<h1>${esc(s.ad)}</h1><p class="alt-yazi">${s.id===b?'Bugün, ':''}${uzun(s.id)}. ${esc(s.blok)}</p>
-  ${ana?`<div id="barKutu">${barHtml(kad[kademe].kg)}</div><div class="kademe" role="group" aria-label="Isınma ve çalışma kilosu">${kad.map((k,i)=>`<button data-k="${i}" aria-pressed="${i===kademe}"><b>${say(k.kg)} × ${k.t}</b><span>${k.is?`${ana.setler.length} çalışma seti`:'ısınma'}</span></button>`).join('')}</div>`:''}
-  ${s.amac?`<p style="margin-top:22px">${esc(s.amac)}</p>`:''}
-  <section class="bolum"><h2>Başlamadan</h2>${kisa('Mobilite',s.mobilite)}</section>
+  const RENK={ana:'',yardimci:'mavi',core:'yesil'},bol=(k,ad)=>{const l=s.hareketler.filter(h=>h.bolum===k);return l.length?`<section class="pano ${RENK[k]}"><h2>${ad}</h2>${l.map(h=>harHtml(g,h)).join('')}</section>`:''};
+  ekran.innerHTML=`<header class="bas"><h1>${esc(s.ad)}</h1><p class="alt-yazi">${s.id===b?'Bugün, ':''}${uzun(s.id)}. ${esc(s.blok)}</p>
+  ${ana?`<div id="barKutu">${barHtml(kad[kademe].kg)}</div><div class="kademe" role="group" aria-label="Isınma ve çalışma kilosu">${kad.map((k,i)=>`<button data-k="${i}" aria-pressed="${i===kademe}"><b>${say(k.kg)} × ${k.t}</b><span>${k.is?`${ana.setler.length} çalışma seti`:'ısınma'}</span></button>`).join('')}</div>`:''}</header>
+  ${s.amac?`<p class="amac">${esc(s.amac)}</p>`:''}
+  <section class="pano sari"><h2>Başlamadan</h2>${kisa('Mobilite',s.mobilite)}</section>
   ${bol('ana','Ana hareket')}${bol('yardimci','Yardımcı hareketler')}${bol('core','Core')}
-  <section class="bolum"><h2>Bitirirken</h2>${kisa('Esneme',s.esneme)}</section>
+  <section class="pano sari"><h2>Bitirirken</h2>${kisa('Esneme',s.esneme)}</section>
   <section class="bolum"><h2>Seans sonucu</h2><label class="alan"><span>Uyku, saat</span><input id="uyku" inputmode="decimal" value="${esc(g.uyku)}"></label><label class="alan"><span>Ağrı veya zorlanma</span><input id="agri" value="${esc(g.agri)}" placeholder="Yoksa boş bırak"></label><label class="alan"><span>Not</span><textarea id="not">${esc(g.not)}</textarea></label>
   <button class="dugme" id="sonuc">Sonucu kopyala</button><p class="alt-yazi">Kopyaladıktan sonra Claude sohbetine yapıştır. İşaretlemediğin setler yapılmadı sayılır.</p></section>`;
   const kaydet=()=>{if(!koy('g:'+s.id,g))bildir('Bu telefonda kayıt yapılamıyor')};
@@ -160,7 +160,7 @@ function adim(){
 /* hafta */
 function hafta(){
   const b=iso(new Date());
-  ekran.innerHTML=`<h1>Bu hafta</h1><p class="alt-yazi">${esc(V.blok)}</p><ul class="gunler">${V.hafta.map(g=>{const d=tar(g.tarih),v=V.seanslar.some(s=>s.id===g.tarih),e=v?'button':'div';
+  ekran.innerHTML=`<header class="bas"><h1>Bu hafta</h1><p class="alt-yazi">${esc(V.blok)}</p></header><ul class="gunler">${V.hafta.map(g=>{const d=tar(g.tarih),v=V.seanslar.some(s=>s.id===g.tarih),e=v?'button':'div';
     return`<li><${e} class="gun ${g.tarih===b?'bugun':''}" ${v?`data-git="${g.tarih}"`:''}><span class="tar"><b>${d.getDate()}</b>${GK[d.getDay()]}</span><span><strong>${esc(g.ad)}</strong><span class="soluk">${esc(g.odak||'')}</span>${g.mac?`<span class="soluk">Maç ${esc(g.mac)}</span>`:''}</span><span class="son ${g.yapildi?'ok':''}">${g.yapildi?'Yapıldı':v?'Aç':''}</span></${e}>${g.sonuc?`<ul class="sonuc">${g.sonuc.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</li>`}).join('')}</ul>${V.haftaNot?`<p class="ayar">${esc(V.haftaNot)}</p>`:''}`;
   ekran.querySelectorAll('[data-git]').forEach(x=>x.onclick=()=>{secili=x.dataset.git;sekme='bugun';kademe=acikHar=null;ciz();scrollTo(0,0)});
 }
@@ -168,22 +168,22 @@ function hafta(){
 /* ilerleme */
 function ilerleme(){
   const hep=V.ilerleme.flatMap(x=>x.n.map(n=>+tar(n[0]))),x0=Math.min(...hep),x1=Math.max(...hep);
-  ekran.innerHTML=`<h1>İlerleme</h1><p class="alt-yazi">Ana hareketlerde çalışma seti kilosu. İçi boş noktalar deload haftası.</p>${V.ilerleme.map((x,i)=>graf(x,i,x0,x1)).join('')}`;
+  ekran.innerHTML=`<header class="bas"><h1>İlerleme</h1><p class="alt-yazi">Ana hareketlerde çalışma seti kilosu. İçi boş noktalar deload haftası.</p></header>${V.ilerleme.map((x,i)=>graf(x,i,x0,x1)).join('')}`;
   ekran.querySelectorAll('.nokta').forEach(c=>{const f=()=>{const x=V.ilerleme[c.dataset.g],n=x.n[c.dataset.n];c.closest('.graf').querySelector('output').textContent=`${noktali(n[0])}: ${say(n[1])} kg, ${n[2]}${n[3]?', deload':''}`};c.onclick=f;c.onfocus=f});
 }
 function graf(x,gi,x0,x1){
   const W=360,H=120,kg=x.n.map(n=>n[1]),mn=Math.min(...kg),mx=Math.max(...kg),X=t=>10+(W-20)*((+tar(t)-x0)/((x1-x0)||1)),Y=k=>H-24-(H-44)*((k-mn)/((mx-mn)||1));
   const calis=x.n.filter(n=>!n[3]),son=calis.at(-1);
-  return`<section class="graf"><header><h2>${esc(x.ad)}</h2><b>${say(son[1])} kg</b></header><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(x.ad)}, ${say(calis[0][1])} kilodan ${say(son[1])} kiloya"><line x1="0" x2="${W}" y1="${H-14}" y2="${H-14}" stroke="var(--cizgi)"/>
-  <polyline points="${calis.map(n=>`${X(n[0])},${Y(n[1])}`).join(' ')}" fill="none" stroke="var(--sari)" stroke-width="2.5" stroke-linejoin="round"/>
-  ${x.n.map((n,i)=>`<g class="nokta" data-g="${gi}" data-n="${i}" tabindex="0" role="button" aria-label="${noktali(n[0])} ${say(n[1])} kilo"><circle cx="${X(n[0])}" cy="${Y(n[1])}" r="18" fill="transparent"/><circle cx="${X(n[0])}" cy="${Y(n[1])}" r="5" fill="${n[3]?'var(--zemin)':'var(--sari)'}" stroke="${n[3]?'var(--soluk)':'var(--sari)'}" stroke-width="2"/></g>`).join('')}
+  return`<section class="graf pano ${['','mavi','sari','yesil'][gi%4]}"><header><h2>${esc(x.ad)}</h2><b>${say(son[1])} kg</b></header><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(x.ad)}, ${say(calis[0][1])} kilodan ${say(son[1])} kiloya"><line x1="0" x2="${W}" y1="${H-14}" y2="${H-14}" stroke="var(--s)"/>
+  <polyline points="${calis.map(n=>`${X(n[0])},${Y(n[1])}`).join(' ')}" fill="none" stroke="var(--k)" stroke-width="2.5" stroke-linejoin="round"/>
+  ${x.n.map((n,i)=>`<g class="nokta" data-g="${gi}" data-n="${i}" tabindex="0" role="button" aria-label="${noktali(n[0])} ${say(n[1])} kilo"><circle cx="${X(n[0])}" cy="${Y(n[1])}" r="18" fill="transparent"/><circle cx="${X(n[0])}" cy="${Y(n[1])}" r="5" fill="${n[3]?'var(--t)':'var(--k)'}" stroke="${n[3]?'var(--soluk)':'var(--k)'}" stroke-width="2"/></g>`).join('')}
   <text x="0" y="${H+4}">${noktali(iso(new Date(x0))).slice(0,5)}</text><text x="${W}" y="${H+4}" text-anchor="end">${noktali(iso(new Date(x1))).slice(0,5)}</text></svg><output>Ayrıntı için noktaya dokun</output></section>`;
 }
 
 /* hareketler */
 function hareketler(){
   const l=Object.entries(CIZ).sort((a,b)=>a[1].ad.localeCompare(b[1].ad,'tr'));
-  ekran.innerHTML=`<h1>Hareketler</h1><label class="alan"><span>Hareket ara</span><input type="search" id="ara"></label><div class="bolum">${l.map(([k,c])=>`<details class="har" data-ad="${esc(c.ad.toLocaleLowerCase('tr'))}"><summary><span class="ad">${esc(c.ad)}</span></summary><div class="ic">${cizim(k)}</div></details>`).join('')}</div><p class="soluk" id="yok" hidden>Bu adla hareket yok.</p>
+  ekran.innerHTML=`<header class="bas"><h1>Hareketler</h1></header><label class="alan"><span>Hareket ara</span><input type="search" id="ara"></label><div class="pano">${l.map(([k,c])=>`<details class="har" data-ad="${esc(c.ad.toLocaleLowerCase('tr'))}"><summary><span class="ad">${esc(c.ad)}</span></summary><div class="ic">${cizim(k)}</div></details>`).join('')}</div><p class="soluk" id="yok" hidden>Bu adla hareket yok.</p>
   <section class="bolum"><h2>Bu cihaz</h2><button class="dugme ikinci" id="kilit">Kilitle</button><p class="alt-yazi">Sonraki açılışta parola sorulur.</p></section>`;
   $('#ara').oninput=e=>{const q=e.target.value.toLocaleLowerCase('tr').trim();let v=0;ekran.querySelectorAll('.har').forEach(d=>{d.hidden=!d.dataset.ad.includes(q);v+=!d.hidden});$('#yok').hidden=v>0};
   $('#kilit').onclick=async()=>{await unut();V=null;sekme='bugun';clearInterval(tik);sayacEl.hidden=true;kapi();scrollTo(0,0)};
