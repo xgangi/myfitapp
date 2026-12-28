@@ -22,7 +22,12 @@ button{cursor:pointer;touch-action:manipulation}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--ana);z-index:3}
 .bas{margin:0 calc(-1*var(--ic));padding:calc(env(safe-area-inset-top) + 22px) var(--ic) 24px;background:var(--ana);color:var(--koyu);border-radius:0 0 28px 28px}
 .bas .alt-yazi{color:var(--koyu)}
-.bas :focus-visible{outline-color:var(--koyu)}
+.bas :focus-visible,#yenile:focus-visible{outline-color:var(--koyu)}
+main>.bas h1{padding-right:52px}
+#yenile{position:absolute;z-index:2;top:calc(env(safe-area-inset-top) + 18px);right:calc(var(--ic) - 8px);width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;display:grid;place-items:center;color:var(--koyu)}
+#yenile:active{background:#2a1a1c1f}
+#yenile svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#alt[hidden]~#yenile{display:none}
 .soluk{color:var(--soluk)}
 .alt-yazi{color:var(--soluk);margin-top:4px}
 .bolum{margin-top:30px}
@@ -162,4 +167,4 @@ nav [aria-current]::before{content:"";position:absolute;top:-1px;left:22%;right:
 #sayac.bitti{background:var(--yesil);color:#fff}
 #bildiri{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 134px);z-index:4;text-align:center;pointer-events:none}
 #bildiri span{display:inline-block;background:var(--koyu);color:#fff;padding:10px 18px;border-radius:12px;font-weight:650}
-@media(prefers-reduced-motion:no-preference){.bar rect{transition:opacity .18s}}
+@media(prefers-reduced-motion:no-preference){#yenile[aria-busy=true] svg{animation:don .8s linear infinite}@keyframes don{to{transform:rotate(1turn)}}.bar rect{transition:opacity .18s}}

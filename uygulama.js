@@ -21,7 +21,7 @@ const hatirla=(id,k)=>vtIs('readwrite',s=>s.put({id,k},'anahtar')).catch(()=>{})
 const hatirlanan=()=>vtIs('readonly',s=>s.get('anahtar')).catch(()=>null);
 const unut=()=>vtIs('readwrite',s=>s.delete('anahtar')).catch(()=>{});
 
-let dosya,V,CIZ={},sekme='bugun',secili=null,acikHar=null,kademe=null;
+let dosya,anahtar,V,CIZ={},sekme='bugun',secili=null,acikHar=null,kademe=null;
 
 async function basla(){
   try{CIZ=await(await fetch('cizimler.json')).json()}catch{}
@@ -33,7 +33,7 @@ async function basla(){
   if(h&&h.id===dosya.anahtar.acik){try{return await ac(h.k)}catch{await unut()}}
   kapi();
 }
-async function ac(k){V=JSON.parse(await veriAc(k,dosya.paket));localStorage.removeItem(ON+'kurulum');alt.hidden=false;ciz()}
+async function ac(k){V=JSON.parse(await veriAc(k,dosya.paket));anahtar=k;localStorage.removeItem(ON+'kurulum');alt.hidden=false;ciz()}
 
 function kapi(){
   alt.hidden=true;
@@ -245,8 +245,24 @@ function hareketler(){
   ekran.innerHTML=`<header class="bas"><h1>Hareketler</h1></header><label class="alan"><span>Hareket ara</span><input type="search" id="ara"></label><div class="pano">${l.map(([k,c])=>`<details class="har" data-ad="${esc(c.ad.toLocaleLowerCase('tr'))}"><summary><span class="ad">${esc(c.ad)}</span></summary><div class="ic">${cizim(k)}</div></details>`).join('')}</div><p class="soluk" id="yok" hidden>Bu adla hareket yok.</p>
   <section class="bolum"><h2>Bu cihaz</h2><button class="dugme ikinci" id="kilit">Kilitle</button><p class="alt-yazi">Sonraki açılışta parola sorulur.</p></section>`;
   $('#ara').oninput=e=>{const q=e.target.value.toLocaleLowerCase('tr').trim();let v=0;ekran.querySelectorAll('.har').forEach(d=>{d.hidden=!d.dataset.ad.includes(q);v+=!d.hidden});$('#yok').hidden=v>0};
-  $('#kilit').onclick=async()=>{await unut();V=null;sekme='bugun';clearInterval(tik);sayacEl.hidden=true;kapi();scrollTo(0,0)};
+  $('#kilit').onclick=async()=>{await unut();V=anahtar=null;sekme='bugun';clearInterval(tik);sayacEl.hidden=true;kapi();scrollTo(0,0)};
 }
+
+/* yenile: programı ağdan alır, ekranı ve sayacı korur; uygulamanın yeni sürümü varsa sayfayı yeniden açar */
+const yenileEl=$('#yenile');
+yenileEl.onclick=async()=>{
+  if(yenileEl.getAttribute('aria-busy')==='true')return;yenileEl.setAttribute('aria-busy','true');
+  try{
+    let y;try{const r=await fetch('veri.json?yenile='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw 0;y=await r.json()}catch{return bildir('Bağlantı yok, yenilenemedi')}
+    if(!V)return;
+    if(y.anahtar.acik!==dosya.anahtar.acik)return location.reload();
+    const yeni=JSON.stringify(y.paket)!==JSON.stringify(dosya.paket),eski=dosya,yer=scrollY;
+    dosya=y;try{await ac(anahtar)}catch{dosya=eski;return bildir('Program açılamadı, eskisi duruyor')}
+    scrollTo(0,yer);bildir(yeni?'Program güncellendi':'Program zaten güncel');
+    const k=await navigator.serviceWorker?.getRegistration().catch(()=>{});
+    if(k){const s=k.active;await k.update().catch(()=>{});if(k.installing||k.waiting||k.active!==s)navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true})}
+  }finally{yenileEl.removeAttribute('aria-busy')}
+};
 
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 basla();
